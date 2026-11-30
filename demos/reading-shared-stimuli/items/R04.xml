@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="R04" title="Coral: explain a cause" adaptive="false" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="string"/>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" external-scored="human" normal-maximum="2">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-assessment-stimulus-ref identifier="STIM-CORAL" href="../stimuli/coral-reefs.xml" title="Cities under the sea"/>
+  <qti-stylesheet href="../css/reading.css" type="text/css"/>
+  <qti-item-body>
+    <div data-stimulus-idref="STIM-CORAL"></div>
+    <qti-extended-text-interaction response-identifier="RESPONSE" expected-lines="5">
+      <qti-prompt>Explain why warm water is a risk for coral reefs. Use information from the passage.</qti-prompt>
+    </qti-extended-text-interaction>
+  </qti-item-body>
+  
+</qti-assessment-item>

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest xmlns="http://www.imsglobal.org/xsd/qti/qtiv3p0/imscp_v1p1"
+  xmlns:imsmd="http://ltsc.ieee.org/xsd/LOM"
+  identifier="MANIFEST-READING-OCEAN">
+  <metadata>
+    <schema>QTI Package</schema>
+    <schemaversion>3.0.0</schemaversion>
+    <imsmd:lom><imsmd:general><imsmd:title><imsmd:string language="en">Reading Comprehension — Ocean Life</imsmd:string></imsmd:title></imsmd:general></imsmd:lom>
+  </metadata>
+  <organizations/>
+  <resources>
+    <resource identifier="RES-TEST" type="imsqti_test_xmlv3p0" href="assessment-test.xml">
+      <file href="assessment-test.xml"/>
+      <dependency identifierref="RES-R01"/>
+      <dependency identifierref="RES-R02"/>
+      <dependency identifierref="RES-R03"/>
+      <dependency identifierref="RES-R04"/>
+      <dependency identifierref="RES-R05"/>
+      <dependency identifierref="RES-R06"/>
+      <dependency identifierref="RES-R07"/>
+      <dependency identifierref="RES-R08"/>
+      <dependency identifierref="RES-R09"/>
+      <dependency identifierref="RES-R10"/>
+      <dependency identifierref="RES-R11"/>
+    </resource>
+    <resource identifier="RES-R01" type="imsqti_item_xmlv3p0" href="items/R01.xml">
+      <file href="items/R01.xml"/>
+      <dependency identifierref="RES-STIM-CORAL"/>
+    </resource>
+    <resource identifier="RES-R02" type="imsqti_item_xmlv3p0" href="items/R02.xml">
+      <file href="items/R02.xml"/>
+      <dependency identifierref="RES-STIM-CORAL"/>
+    </resource>
+    <resource identifier="RES-R03" type="imsqti_item_xmlv3p0" href="items/R03.xml">
+      <file href="items/R03.xml"/>
+      <dependency identifierref="RES-STIM-CORAL"/>
+    </resource>
+    <resource identifier="RES-R04" type="imsqti_item_xmlv3p0" href="items/R04.xml">
+      <file href="items/R04.xml"/>
+      <dependency identifierref="RES-STIM-CORAL"/>
+    </resource>
+    <resource identifier="RES-R05" type="imsqti_item_xmlv3p0" href="items/R05.xml">
+      <file href="items/R05.xml"/>
+      <dependency identifierref="RES-STIM-OCTOPUS"/>
+    </resource>
+    <resource identifier="RES-R06" type="imsqti_item_xmlv3p0" href="items/R06.xml">
+      <file href="items/R06.xml"/>
+      <dependency identifierref="RES-STIM-OCTOPUS"/>
+    </resource>
+    <resource identifier="RES-R07" type="imsqti_item_xmlv3p0" href="items/R07.xml">
+      <file href="items/R07.xml"/>
+      <dependency identifierref="RES-STIM-OCTOPUS"/>
+    </resource>
+    <resource identifier="RES-R08" type="imsqti_item_xmlv3p0" href="items/R08.xml">
+      <file href="items/R08.xml"/>
+      <dependency identifierref="RES-STIM-TIDES"/>
+    </resource>
+    <resource identifier="RES-R09" type="imsqti_item_xmlv3p0" href="items/R09.xml">
+      <file href="items/R09.xml"/>
+      <dependency identifierref="RES-STIM-TIDES"/>
+    </resource>
+    <resource identifier="RES-R10" type="imsqti_item_xmlv3p0" href="items/R10.xml">
+      <file href="items/R10.xml"/>
+    </resource>
+    <resource identifier="RES-R11" type="imsqti_item_xmlv3p0" href="items/R11.xml">
+      <file href="items/R11.xml"/>
+    </resource>
+    <resource identifier="RES-STIM-CORAL" type="imsqti_stimulus_xmlv3p0" href="stimuli/coral-reefs.xml">
+      <file href="stimuli/coral-reefs.xml"/>
+    </resource>
+    <resource identifier="RES-STIM-OCTOPUS" type="imsqti_stimulus_xmlv3p0" href="stimuli/octopus.xml">
+      <file href="stimuli/octopus.xml"/>
+    </resource>
+    <resource identifier="RES-STIM-TIDES" type="imsqti_stimulus_xmlv3p0" href="stimuli/tides.xml">
+      <file href="stimuli/tides.xml"/>
+    </resource>
+    <resource identifier="RES-FILE-1" type="webcontent" href="images/coral-reef.svg">
+      <file href="images/coral-reef.svg"/>
+    </resource>
+    <resource identifier="RES-FILE-2" type="webcontent" href="images/tide-chart.svg">
+      <file href="images/tide-chart.svg"/>
+    </resource>
+    <resource identifier="RES-FILE-3" type="webcontent" href="css/reading.css">
+      <file href="css/reading.css"/>
+    </resource>
+  </resources>
+</manifest>

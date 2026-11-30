@@ -1,0 +1,4 @@
+/* Shared presentation styles for the reading package (synthetic). */
+.passage { font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; }
+.passage h3 { font-family: system-ui, sans-serif; margin-top: 0; }
+.source { color: #64748b; font-size: 0.85em; }

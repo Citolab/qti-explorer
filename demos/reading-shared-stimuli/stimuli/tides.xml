@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-stimulus xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="STIM-TIDES" title="Reading a tide chart" xml:lang="en">
+
+  <qti-stimulus-body>
+    <div class="passage">
+      <h3>Reading a tide chart</h3>
+      <p>The chart shows the water level in a harbour over one day.</p>
+      <img src="../images/tide-chart.svg" alt="Line chart of water level over 24 hours with two high tides" width="360"/>
+    </div>
+  </qti-stimulus-body>
+</qti-assessment-stimulus>

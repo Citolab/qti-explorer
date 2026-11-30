@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="M14" title="Reflection: confidence" adaptive="false" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="integer"/>
+  <qti-outcome-declaration identifier="CONFIDENCE" cardinality="single" base-type="integer"/>
+  <qti-item-body>
+    <qti-slider-interaction response-identifier="RESPONSE" lower-bound="0" upper-bound="10" step="1">
+      <qti-prompt>How confident do you feel about algebra? (0 = not at all, 10 = very confident)</qti-prompt>
+    </qti-slider-interaction>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-set-outcome-value identifier="CONFIDENCE"><qti-variable identifier="RESPONSE"/></qti-set-outcome-value>
+  </qti-response-processing>
+</qti-assessment-item>

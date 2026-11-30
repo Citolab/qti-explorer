@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="R05" title="Octopus: inference" adaptive="false" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="identifier">
+    <qti-correct-response><qti-value>A</qti-value></qti-correct-response>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" normal-maximum="1">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="MAXSCORE" cardinality="single" base-type="float">
+    <qti-default-value><qti-value>1</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-assessment-stimulus-ref identifier="STIM-OCTOPUS" href="../stimuli/octopus.xml" title="The clever octopus"/>
+  <qti-stylesheet href="../css/reading.css" type="text/css"/>
+  <qti-item-body>
+    <div data-stimulus-idref="STIM-OCTOPUS"></div>
+    <p>Why might an octopus escape from its tank at night?</p>
+    <qti-choice-interaction response-identifier="RESPONSE" shuffle="true" max-choices="1">
+      <qti-prompt>Select one answer.</qti-prompt>
+      <qti-simple-choice identifier="A">It is curious and looking for food</qti-simple-choice>
+      <qti-simple-choice identifier="B">It needs colder water</qti-simple-choice>
+      <qti-simple-choice identifier="C">It is afraid of light</qti-simple-choice>
+      <qti-simple-choice identifier="D">It wants to lay eggs</qti-simple-choice>
+    </qti-choice-interaction>
+  </qti-item-body>
+  <qti-response-processing template="https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct.xml"/>
+</qti-assessment-item>

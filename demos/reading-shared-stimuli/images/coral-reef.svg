@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="180" viewBox="0 0 360 180">
+  <defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#0369a1"/></linearGradient></defs>
+  <rect width="360" height="180" fill="url(#sea)"/>
+  <path d="M40 180 C 50 120, 30 100, 60 70 M60 180 C 70 130, 90 110, 80 80" stroke="#fb7185" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <path d="M150 180 C 150 140, 120 120, 140 90 M160 180 C 170 140, 200 130, 190 95" stroke="#f97316" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <path d="M260 180 C 270 140, 240 110, 270 80 M280 180 C 300 150, 320 120, 300 90" stroke="#facc15" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <ellipse cx="220" cy="60" rx="16" ry="8" fill="#fde047"/><polygon points="236,60 248,52 248,68" fill="#fde047"/>
+</svg>

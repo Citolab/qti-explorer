@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest xmlns="http://www.imsglobal.org/xsd/qti/qtiv3p0/imscp_v1p1"
+  xmlns:imsmd="http://ltsc.ieee.org/xsd/LOM"
+  identifier="MANIFEST-MATH-SCREENING">
+  <metadata>
+    <schema>QTI Package</schema>
+    <schemaversion>3.0.0</schemaversion>
+    <imsmd:lom><imsmd:general><imsmd:title><imsmd:string language="en">Adaptive Mathematics Screening — Grade 7</imsmd:string></imsmd:title></imsmd:general></imsmd:lom>
+  </metadata>
+  <organizations/>
+  <resources>
+    <resource identifier="RES-TEST" type="imsqti_test_xmlv3p0" href="assessment-test.xml">
+      <file href="assessment-test.xml"/>
+      <dependency identifierref="RES-M01"/>
+      <dependency identifierref="RES-M02"/>
+      <dependency identifierref="RES-M03"/>
+      <dependency identifierref="RES-M04"/>
+      <dependency identifierref="RES-M05"/>
+      <dependency identifierref="RES-M06"/>
+      <dependency identifierref="RES-M07"/>
+      <dependency identifierref="RES-M08"/>
+      <dependency identifierref="RES-M09"/>
+      <dependency identifierref="RES-M10"/>
+      <dependency identifierref="RES-M11"/>
+      <dependency identifierref="RES-M12"/>
+      <dependency identifierref="RES-M13"/>
+      <dependency identifierref="RES-M14"/>
+    </resource>
+    <resource identifier="RES-M01" type="imsqti_item_xmlv3p0" href="items/M01.xml">
+      <file href="items/M01.xml"/>
+    </resource>
+    <resource identifier="RES-M02" type="imsqti_item_xmlv3p0" href="items/M02.xml">
+      <file href="items/M02.xml"/>
+    </resource>
+    <resource identifier="RES-M03" type="imsqti_item_xmlv3p0" href="items/M03.xml">
+      <file href="items/M03.xml"/>
+    </resource>
+    <resource identifier="RES-M04" type="imsqti_item_xmlv3p0" href="items/M04.xml">
+      <file href="items/M04.xml"/>
+    </resource>
+    <resource identifier="RES-M05" type="imsqti_item_xmlv3p0" href="items/M05.xml">
+      <file href="items/M05.xml"/>
+    </resource>
+    <resource identifier="RES-M06" type="imsqti_item_xmlv3p0" href="items/M06.xml">
+      <file href="items/M06.xml"/>
+    </resource>
+    <resource identifier="RES-M07" type="imsqti_item_xmlv3p0" href="items/M07.xml">
+      <file href="items/M07.xml"/>
+    </resource>
+    <resource identifier="RES-M08" type="imsqti_item_xmlv3p0" href="items/M08.xml">
+      <file href="items/M08.xml"/>
+    </resource>
+    <resource identifier="RES-M09" type="imsqti_item_xmlv3p0" href="items/M09.xml">
+      <file href="items/M09.xml"/>
+    </resource>
+    <resource identifier="RES-M10" type="imsqti_item_xmlv3p0" href="items/M10.xml">
+      <file href="items/M10.xml"/>
+    </resource>
+    <resource identifier="RES-M11" type="imsqti_item_xmlv3p0" href="items/M11.xml">
+      <file href="items/M11.xml"/>
+    </resource>
+    <resource identifier="RES-M12" type="imsqti_item_xmlv3p0" href="items/M12.xml">
+      <file href="items/M12.xml"/>
+    </resource>
+    <resource identifier="RES-M13" type="imsqti_item_xmlv3p0" href="items/M13.xml">
+      <file href="items/M13.xml"/>
+    </resource>
+    <resource identifier="RES-M14" type="imsqti_item_xmlv3p0" href="items/M14.xml">
+      <file href="items/M14.xml"/>
+    </resource>
+    <resource identifier="RES-FILE-1" type="webcontent" href="images/number-line.svg">
+      <file href="images/number-line.svg"/>
+    </resource>
+    <resource identifier="RES-FILE-2" type="webcontent" href="images/right-triangle.svg">
+      <file href="images/right-triangle.svg"/>
+    </resource>
+    <resource identifier="RES-FILE-3" type="webcontent" href="images/shapes.svg">
+      <file href="images/shapes.svg"/>
+    </resource>
+  </resources>
+</manifest>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-test xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="READING-OCEAN-LIFE" title="Reading Comprehension — Ocean Life">
+  <qti-outcome-declaration identifier="SCORE_LITERAL" cardinality="single" base-type="float"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-outcome-declaration identifier="SCORE_INFERENCE" cardinality="single" base-type="float"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-outcome-declaration identifier="SCORE_VOCAB" cardinality="single" base-type="float"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-outcome-declaration identifier="SCORE_TOTAL" cardinality="single" base-type="float" normal-maximum="14"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-test-part identifier="P-READING" title="Reading" navigation-mode="nonlinear" submission-mode="simultaneous">
+    <qti-item-session-control allow-review="true" show-feedback="false"/>
+    <qti-time-limits max-time="2400" allow-late-submission="false"/>
+    <qti-assessment-section identifier="S-CORAL" title="Text 1 — Coral reefs" visible="true" keep-together="true">
+      <qti-selection select="3"/>
+      <qti-assessment-item-ref identifier="R01" href="items/R01.xml" category="literal" required="true"/>
+      <qti-assessment-item-ref identifier="R02" href="items/R02.xml" category="vocabulary"/>
+      <qti-assessment-item-ref identifier="R03" href="items/R03.xml" category="literal"/>
+      <qti-assessment-item-ref identifier="R04" href="items/R04.xml" category="inference"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="S-OCTOPUS" title="Text 2 — The octopus" visible="true">
+      <qti-ordering shuffle="true"/>
+      <qti-assessment-item-ref identifier="R05" href="items/R05.xml" category="inference"/>
+      <qti-assessment-item-ref identifier="R06" href="items/R06.xml" category="literal"/>
+      <qti-assessment-item-ref identifier="R07" href="items/R07.xml" category="literal" fixed="true"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="S-TIDES" title="Text 3 — Tides" visible="true">
+      <qti-assessment-item-ref identifier="R08" href="items/R08.xml" category="literal"/>
+      <qti-assessment-item-ref identifier="R09" href="items/R09.xml" category="inference"/>
+    </qti-assessment-section>
+  </qti-test-part>
+  <qti-test-part identifier="P-VOCAB" title="Vocabulary" navigation-mode="linear" submission-mode="individual">
+    <qti-assessment-section identifier="S-VOCAB" title="Word knowledge" visible="true">
+      <qti-assessment-item-ref identifier="R10" href="items/R10.xml" category="vocabulary"/>
+      <qti-assessment-item-ref identifier="R11" href="items/R11.xml" category="vocabulary">
+        <qti-pre-condition><qti-gt><qti-variable identifier="R10.SCORE"/><qti-base-value base-type="float">0</qti-base-value></qti-gt></qti-pre-condition></qti-assessment-item-ref>
+    </qti-assessment-section>
+  </qti-test-part>
+  <qti-outcome-processing>
+    <qti-set-outcome-value identifier="SCORE_LITERAL"><qti-test-variables variable-identifier="SCORE" include-category="literal"/></qti-set-outcome-value>
+    <qti-set-outcome-value identifier="SCORE_INFERENCE"><qti-test-variables variable-identifier="SCORE" include-category="inference"/></qti-set-outcome-value>
+    <qti-set-outcome-value identifier="SCORE_VOCAB"><qti-test-variables variable-identifier="SCORE" include-category="vocabulary"/></qti-set-outcome-value>
+    <qti-set-outcome-value identifier="SCORE_TOTAL"><qti-sum><qti-variable identifier="SCORE_LITERAL"/><qti-variable identifier="SCORE_INFERENCE"/><qti-variable identifier="SCORE_VOCAB"/></qti-sum></qti-set-outcome-value>
+  </qti-outcome-processing>
+</qti-assessment-test>

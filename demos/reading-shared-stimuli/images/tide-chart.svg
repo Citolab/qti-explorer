@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="200" viewBox="0 0 380 200">
+  <rect width="380" height="200" fill="#ffffff"/>
+  <line x1="40" y1="170" x2="360" y2="170" stroke="#94a3b8"/><line x1="40" y1="20" x2="40" y2="170" stroke="#94a3b8"/>
+  <path d="M40 95 C 80 20, 120 20, 160 95 S 240 170, 280 95 S 340 20, 360 40" stroke="#0284c7" stroke-width="3" fill="none"/>
+  <text x="44" y="190" font-family="sans-serif" font-size="12" fill="#475569">00:00</text>
+  <text x="180" y="190" font-family="sans-serif" font-size="12" fill="#475569">12:00</text>
+  <text x="320" y="190" font-family="sans-serif" font-size="12" fill="#475569">24:00</text>
+  <text x="2" y="30" font-family="sans-serif" font-size="12" fill="#475569">2 m</text>
+  <text x="2" y="168" font-family="sans-serif" font-size="12" fill="#475569">0 m</text>
+</svg>

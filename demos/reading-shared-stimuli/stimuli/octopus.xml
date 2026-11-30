@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-stimulus xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="STIM-OCTOPUS" title="The clever octopus" xml:lang="en">
+  <qti-stylesheet href="../css/reading.css" type="text/css"/>
+  <qti-stimulus-body>
+    <div class="passage">
+      <h3>The clever octopus</h3>
+      <p>An octopus has no bones, which lets it squeeze through any gap larger than its beak. Two
+      thirds of its neurons are not in its head but in its eight arms, so each arm can taste, touch
+      and even make simple decisions on its own.</p>
+      <p>In aquariums, octopuses have been seen unscrewing jar lids, escaping from their tanks at
+      night and returning before morning. Researchers think this curiosity helps them find food in
+      the rocky places where they live.</p>
+      <p class="source">Synthetic passage written for QTI Explorer.</p>
+    </div>
+  </qti-stimulus-body>
+</qti-assessment-stimulus>

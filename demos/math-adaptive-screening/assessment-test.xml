@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-test xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="MATH-SCREENING-G7" title="Adaptive Mathematics Screening — Grade 7">
+  <qti-outcome-declaration identifier="SCORE_TOTAL" cardinality="single" base-type="float" normal-maximum="16"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-outcome-declaration identifier="SCORE_ALGEBRA" cardinality="single" base-type="float"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-outcome-declaration identifier="SCORE_GEOMETRY" cardinality="single" base-type="float"><qti-default-value><qti-value>0</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-outcome-declaration identifier="PASSED" cardinality="single" base-type="boolean"><qti-default-value><qti-value>false</qti-value></qti-default-value></qti-outcome-declaration>
+  <qti-outcome-declaration identifier="ROUTE" cardinality="single" base-type="identifier"></qti-outcome-declaration>
+  <qti-test-part identifier="P-SCREENING" title="Screening" navigation-mode="linear" submission-mode="individual">
+    <qti-item-session-control max-attempts="1" allow-review="false" show-feedback="false" allow-skipping="true" validate-responses="false"/>
+    <qti-assessment-section identifier="S-WARMUP" title="Warm-up" visible="true">
+      <qti-assessment-item-ref identifier="M01" href="items/M01.xml" category="number"/>
+      <qti-assessment-item-ref identifier="M02" href="items/M02.xml" category="number"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="S-ROUTING" title="Routing" visible="true">
+      <qti-assessment-item-ref identifier="M03" href="items/M03.xml" category="algebra routing">
+        <qti-branch-rule target="S-SUPPORT"><qti-lt><qti-variable identifier="M03.SCORE"/><qti-base-value base-type="float">1</qti-base-value></qti-lt></qti-branch-rule></qti-assessment-item-ref>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="S-CORE" title="Core module" visible="true">
+      <qti-branch-rule target="S-EXTENSION"><qti-gte><qti-test-variables section-identifier="S-ALGEBRA" variable-identifier="SCORE"/><qti-base-value base-type="float">2</qti-base-value></qti-gte></qti-branch-rule>
+      <qti-assessment-section identifier="S-ALGEBRA" title="Algebra pool" visible="true">
+        <qti-selection select="2"/>
+        <qti-ordering shuffle="true"/>
+        <qti-assessment-item-ref identifier="M04" href="items/M04.xml" category="algebra"/>
+        <qti-assessment-item-ref identifier="M05" href="items/M05.xml" category="algebra"/>
+        <qti-assessment-item-ref identifier="M06" href="items/M06.xml" category="algebra"/>
+      </qti-assessment-section>
+      <qti-assessment-section identifier="S-GEOMETRY" title="Geometry" visible="true">
+        <qti-assessment-item-ref identifier="M07" href="items/M07.xml" category="geometry"/>
+        <qti-assessment-item-ref identifier="M08" href="items/M08.xml" category="geometry"/>
+      </qti-assessment-section>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="S-SUPPORT" title="Support module" visible="true">
+      <qti-branch-rule target="EXIT_TESTPART"><qti-base-value base-type="boolean">true</qti-base-value></qti-branch-rule>
+      <qti-rubric-block view="candidate" use="instructions"><p>Take your time. These questions revisit the basics.</p></qti-rubric-block>
+      <qti-assessment-item-ref identifier="M09" href="items/M09.xml" category="number support"/>
+      <qti-assessment-item-ref identifier="M10" href="items/M10.xml" category="number support"/>
+    </qti-assessment-section>
+    <qti-assessment-section identifier="S-EXTENSION" title="Extension module" visible="true">
+      <qti-assessment-item-ref identifier="M11" href="items/M11.xml" category="algebra extension">
+        <qti-pre-condition><qti-gte><qti-variable identifier="M07.SCORE"/><qti-base-value base-type="float">1</qti-base-value></qti-gte></qti-pre-condition></qti-assessment-item-ref>
+      <qti-assessment-item-ref identifier="M12" href="items/M12.xml" category="algebra extension"/>
+    </qti-assessment-section>
+  </qti-test-part>
+  <qti-test-part identifier="P-REFLECTION" title="Reflection" navigation-mode="nonlinear" submission-mode="simultaneous">
+    <qti-assessment-section identifier="S-REFLECT" title="Looking back" visible="true">
+      <qti-assessment-item-ref identifier="M13" href="items/M13.xml" category="reflection"/>
+      <qti-assessment-item-ref identifier="M14" href="items/M14.xml" category="survey"/>
+    </qti-assessment-section>
+  </qti-test-part>
+  <qti-outcome-processing>
+    <qti-set-outcome-value identifier="SCORE_ALGEBRA">
+      <qti-test-variables variable-identifier="SCORE" include-category="algebra"/>
+    </qti-set-outcome-value>
+    <qti-set-outcome-value identifier="SCORE_GEOMETRY">
+      <qti-test-variables section-identifier="S-GEOMETRY" variable-identifier="SCORE"/>
+    </qti-set-outcome-value>
+    <qti-set-outcome-value identifier="SCORE_TOTAL">
+      <qti-sum><qti-test-variables variable-identifier="SCORE" exclude-category="survey"/></qti-sum>
+    </qti-set-outcome-value>
+    <qti-set-outcome-value identifier="PASSED">
+      <qti-gte><qti-variable identifier="SCORE_TOTAL"/><qti-base-value base-type="float">8</qti-base-value></qti-gte>
+    </qti-set-outcome-value>
+    <qti-outcome-condition>
+      <qti-outcome-if>
+        <qti-gte><qti-variable identifier="SCORE_ALGEBRA"/><qti-base-value base-type="float">2</qti-base-value></qti-gte>
+        <qti-set-outcome-value identifier="ROUTE"><qti-base-value base-type="identifier">EXTENSION</qti-base-value></qti-set-outcome-value>
+      </qti-outcome-if>
+      <qti-outcome-else>
+        <qti-set-outcome-value identifier="ROUTE"><qti-base-value base-type="identifier">SUPPORT</qti-base-value></qti-set-outcome-value>
+      </qti-outcome-else>
+    </qti-outcome-condition>
+  </qti-outcome-processing>
+  <qti-test-feedback identifier="PASSED_FB" outcome-identifier="PASSED" access="atEnd" show-hide="show" title="Well done">
+    <qti-content-body><p>You passed the screening.</p></qti-content-body>
+  </qti-test-feedback>
+</qti-assessment-test>

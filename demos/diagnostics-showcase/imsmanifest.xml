@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest xmlns="http://www.imsglobal.org/xsd/qti/qtiv3p0/imscp_v1p1"
+  xmlns:imsmd="http://ltsc.ieee.org/xsd/LOM"
+  identifier="MANIFEST-DIAGNOSTICS">
+  <metadata>
+    <schema>QTI Package</schema>
+    <schemaversion>3.0.0</schemaversion>
+    <imsmd:lom><imsmd:general><imsmd:title><imsmd:string language="en">Diagnostics Showcase</imsmd:string></imsmd:title></imsmd:general></imsmd:lom>
+  </metadata>
+  <organizations/>
+  <resources>
+    <resource identifier="RES-TEST" type="imsqti_test_xmlv3p0" href="assessment-test.xml">
+      <file href="assessment-test.xml"/>
+      <dependency identifierref="RES-D01"/>
+      <dependency identifierref="RES-D02"/>
+      <dependency identifierref="RES-D03"/>
+      <dependency identifierref="RES-D04"/>
+      <dependency identifierref="RES-D05"/>
+      <dependency identifierref="RES-D06"/>
+      <dependency identifierref="RES-D07"/>
+      <dependency identifierref="RES-D08"/>
+      <dependency identifierref="RES-D09"/>
+      <dependency identifierref="RES-D10"/>
+    </resource>
+    <resource identifier="RES-D01" type="imsqti_item_xmlv3p0" href="items/D01.xml">
+      <file href="items/D01.xml"/>
+    </resource>
+    <resource identifier="RES-D02" type="imsqti_item_xmlv3p0" href="items/D02.xml">
+      <file href="items/D02.xml"/>
+    </resource>
+    <resource identifier="RES-D03" type="imsqti_item_xmlv3p0" href="items/D03.xml">
+      <file href="items/D03.xml"/>
+    </resource>
+    <resource identifier="RES-D04" type="imsqti_item_xmlv3p0" href="items/D04.xml">
+      <file href="items/D04.xml"/>
+    </resource>
+    <resource identifier="RES-D05" type="imsqti_item_xmlv3p0" href="items/D05.xml">
+      <file href="items/D05.xml"/>
+    </resource>
+    <resource identifier="RES-D06" type="imsqti_item_xmlv3p0" href="items/D06.xml">
+      <file href="items/D06.xml"/>
+    </resource>
+    <resource identifier="RES-D07" type="imsqti_item_xmlv3p0" href="items/D07.xml">
+      <file href="items/D07.xml"/>
+    </resource>
+    <resource identifier="RES-D08" type="imsqti_item_xmlv3p0" href="items/D08.xml">
+      <file href="items/D08.xml"/>
+    </resource>
+    <resource identifier="RES-D09" type="imsqti_item_xmlv3p0" href="items/D09.xml">
+      <file href="items/D09.xml"/>
+    </resource>
+    <resource identifier="RES-D10" type="imsqti_item_xmlv3p0" href="items/D10.xml">
+      <file href="items/D10.xml"/>
+    </resource>
+    <resource identifier="RES-FILE-1" type="webcontent" href="sections/bonus-section.xml">
+      <file href="sections/bonus-section.xml"/>
+    </resource>
+    <resource identifier="RES-LEGACY" type="imsqti_item_xmlv2p2" href="legacy/qti2-item.xml">
+      <file href="legacy/qti2-item.xml"/>
+    </resource>
+  </resources>
+</manifest>

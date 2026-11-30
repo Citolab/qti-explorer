@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-stimulus xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="STIM-CORAL" title="Cities under the sea" xml:lang="en">
+  <qti-stylesheet href="../css/reading.css" type="text/css"/>
+  <qti-stimulus-body>
+    <div class="passage">
+      <h3>Cities under the sea</h3>
+      <img src="../images/coral-reef.svg" alt="Illustration of a colourful coral reef" width="320"/>
+      <p>Coral reefs cover less than one percent of the ocean floor, yet about a quarter of all
+      marine species live on or around them. A reef is built by tiny animals called polyps, which
+      take calcium from sea water to grow hard skeletons. Over thousands of years, those skeletons
+      pile up into enormous structures.</p>
+      <p>Reefs need clear, warm and shallow water. When the water becomes too warm, polyps push out
+      the algae living inside them. Without the algae the coral turns white — a process known as
+      <em>bleaching</em>. Bleached coral can recover, but only if temperatures drop again quickly.</p>
+      <p class="source">Synthetic passage written for QTI Explorer.</p>
+    </div>
+  </qti-stimulus-body>
+</qti-assessment-stimulus>
