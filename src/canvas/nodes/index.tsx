@@ -176,7 +176,7 @@ export const ItemNode = memo(function ItemNode({ data, selected }: NodeProps<Flo
 
 export const ContainerNode = memo(function ContainerNode({ data, selected }: NodeProps<FlowNode>) {
   const { g, vertical } = data;
-  const { toggleCollapsed, detail } = useExplorer();
+  const { toggleCollapsed } = useExplorer();
   const { zoom } = useViewport();
   const f = g.flags;
   // Counter-scale the header when zoomed out so section names stay readable (max 1.9×,
@@ -219,7 +219,7 @@ export const ContainerNode = memo(function ContainerNode({ data, selected }: Nod
           </span>
         )}
       </header>
-      {(hs === 1 || detail !== 'overview') && (
+      {hs < 1.1 && (
         <div className="qe-container-badges">
           <Badges list={g.badges} />
         </div>
