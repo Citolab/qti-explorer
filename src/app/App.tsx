@@ -1,0 +1,377 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useReactFlow } from '@xyflow/react';
+import { readZip, toFileMap } from '../model/package/files';
+import { loadPackage } from '../model/parser/package';
+import { buildIndex, ancestors, type ModelIndex } from '../model/index';
+import { buildGraph } from '../model/graph/build';
+import type { ViewMode } from '../model/graph/types';
+import { layoutGraph, type LayoutDirection, type PositionedGraph } from '../model/layout/elk';
+import type { AssessmentPackage, Diagnostic } from '../model/types';
+import { AssetResolver } from '../qti/assets';
+import { Canvas, zoomToNode } from '../canvas/Canvas';
+import { ExplorerContext, type DetailLevel } from '../canvas/context';
+import { Inspector } from '../inspector/Inspector';
+import { IssuesPanel } from './IssuesPanel';
+import { Legend } from './Legend';
+import { DEMOS, Welcome } from './Welcome';
+import { IconBranch, IconDirection, IconDoc, IconError, IconFit, IconLayers, IconLayout, IconSigma, IconUpload, IconWarning } from '../canvas/icons';
+
+type Selection = { type: 'node' | 'edge'; id: string } | undefined;
+
+const MODES: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
+  { id: 'structure', label: 'Structure', icon: <IconLayers /> },
+  { id: 'navigation', label: 'Navigation', icon: <IconBranch /> },
+  { id: 'resources', label: 'Resources', icon: <IconDoc /> },
+  { id: 'scoring', label: 'Scoring', icon: <IconSigma /> }
+];
+
+async function readUpload(file: File): Promise<AssessmentPackage> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (/\.xml$/i.test(file.name)) return loadPackage(file.name, toFileMap([[file.name, bytes]]));
+  let files;
+  try {
+    files = readZip(bytes);
+  } catch (e) {
+    throw new Error(`${file.name} is not a readable ZIP archive (${(e as Error).message}).`);
+  }
+  return loadPackage(file.name, files);
+}
+
+export function App() {
+  const rf = useReactFlow();
+  const [pkg, setPkg] = useState<AssessmentPackage>();
+  const [mode, setMode] = useState<ViewMode>('navigation');
+  const [direction, setDirection] = useState<LayoutDirection>('RIGHT');
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<Selection>();
+  const [graph, setGraph] = useState<PositionedGraph>();
+  const [layoutBusy, setLayoutBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string>();
+  const [zoomDetail, setZoomDetail] = useState<DetailLevel>('overview');
+  const [detailOverride, setDetailOverride] = useState<DetailLevel | 'auto'>('auto');
+  const [showIssues, setShowIssues] = useState(false);
+  const [showInspector, setShowInspector] = useState(true);
+  const [dragging, setDragging] = useState(false);
+  const [fitSignal, setFitSignal] = useState(0);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const layoutRun = useRef(0);
+
+  const index: ModelIndex | undefined = useMemo(() => (pkg ? buildIndex(pkg) : undefined), [pkg]);
+  const assets = useMemo(() => (pkg ? new AssetResolver(pkg) : undefined), [pkg]);
+  useEffect(() => () => assets?.dispose(), [assets]);
+
+  const openPackage = useCallback((p: AssessmentPackage) => {
+    setPkg(p);
+    setCollapsed(new Set());
+    setSelected(undefined);
+    setError(undefined);
+    setShowIssues(p.diagnostics.some(d => d.severity === 'error'));
+    setFitSignal(s => s + 1);
+  }, []);
+
+  const loadFile = useCallback(
+    async (file: File) => {
+      setLoading(true);
+      try {
+        openPackage(await readUpload(file));
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [openPackage]
+  );
+
+  const loadDemo = useCallback(
+    async (id: string) => {
+      setLoading(true);
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}demos/${id}.zip`);
+        if (!res.ok) throw new Error(`Could not load demo ${id} (HTTP ${res.status}).`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        openPackage(loadPackage(`${id}.zip`, readZip(bytes)));
+        const url = new URL(window.location.href);
+        url.searchParams.set('demo', id);
+        window.history.replaceState(null, '', url);
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [openPackage]
+  );
+
+  // ?demo=<id> deep link.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('demo');
+    if (id && DEMOS.some(d => d.id === id)) void loadDemo(id);
+    const m = new URLSearchParams(window.location.search).get('mode') as ViewMode | null;
+    if (m && MODES.some(x => x.id === m)) setMode(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Graph generation + layout.
+  useEffect(() => {
+    if (!index) return;
+    const run = ++layoutRun.current;
+    setLayoutBusy(true);
+    const g = buildGraph(index, mode, { collapsed });
+    layoutGraph(g, direction)
+      .then(p => {
+        if (run === layoutRun.current) setGraph(p);
+      })
+      .catch(e => setError(`Layout failed: ${(e as Error).message}`))
+      .finally(() => run === layoutRun.current && setLayoutBusy(false));
+  }, [index, mode, collapsed, direction]);
+
+  const toggleCollapsed = useCallback((id: string) => {
+    setCollapsed(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const focusNode = useCallback(
+    (id: string) => {
+      const n = graph?.nodes.find(x => x.id === id);
+      if (!n) return;
+      setSelected({ type: 'node', id });
+      zoomToNode(rf, n);
+    },
+    [graph, rf]
+  );
+
+  const locate = useCallback(
+    (d: Diagnostic): string | undefined => {
+      if (!index || !graph) return undefined;
+      const ids = new Set(graph.nodes.map(n => n.id));
+      if (d.entityId) {
+        if (ids.has(d.entityId)) return d.entityId;
+        return ancestors(index, d.entityId).find(a => ids.has(a));
+      }
+      if (d.file) {
+        const viaItem = graph.nodes.find(n => n.kind === 'item' && ((index.entities.get(n.ref) as { resolvedPath?: string })?.resolvedPath === d.file || n.ref === `unref:${d.file}`));
+        if (viaItem) return viaItem.id;
+        if (ids.has(`stimulus:${d.file}`)) return `stimulus:${d.file}`;
+      }
+      return undefined;
+    },
+    [index, graph]
+  );
+
+  const allContainers = useMemo(() => (index ? [...index.entities.values()].filter(e => e.kind === 'section').map(e => e.id) : []), [index]);
+
+  const detail: DetailLevel = detailOverride === 'auto' ? zoomDetail : detailOverride;
+  const ctx = useMemo(
+    () => (index && assets ? { index, assets, detail, toggleCollapsed, selectedId: selected?.id, focusNode } : null),
+    [index, assets, detail, toggleCollapsed, selected, focusNode]
+  );
+
+  const counts = useMemo(() => {
+    const c = { error: 0, warning: 0, info: 0 };
+    pkg?.diagnostics.forEach(d => c[d.severity]++);
+    return c;
+  }, [pkg]);
+
+  // Global drag & drop.
+  useEffect(() => {
+    let depth = 0;
+    const over = (e: DragEvent) => {
+      if (e.dataTransfer?.types.includes('Files')) e.preventDefault();
+    };
+    const enter = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files')) return;
+      depth++;
+      setDragging(true);
+    };
+    const leave = () => {
+      depth = Math.max(0, depth - 1);
+      if (!depth) setDragging(false);
+    };
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      depth = 0;
+      setDragging(false);
+      const f = e.dataTransfer?.files?.[0];
+      if (f) void loadFile(f);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('dragenter', enter);
+    window.addEventListener('dragleave', leave);
+    window.addEventListener('drop', drop);
+    return () => {
+      window.removeEventListener('dragover', over);
+      window.removeEventListener('dragenter', enter);
+      window.removeEventListener('dragleave', leave);
+      window.removeEventListener('drop', drop);
+    };
+  }, [loadFile]);
+
+  const title = pkg ? (pkg.manifest?.title ?? pkg.tests[0]?.title ?? pkg.name) : undefined;
+
+  return (
+    <div className={`qe-app ${showIssues && pkg ? 'has-issues' : ''}`}>
+      <header className="qe-topbar">
+        <div className="qe-brand" onClick={() => setPkg(undefined)} role="button" tabIndex={0} title="Back to start">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
+            <rect x="2" y="2" width="9" height="9" rx="2.5" fill="#2563eb" />
+            <rect x="13" y="13" width="9" height="9" rx="2.5" fill="#0f766e" />
+            <path d="M11 6.5h3.5a2 2 0 012 2V13" stroke="#64748b" strokeWidth="1.6" fill="none" />
+          </svg>
+          <span>QTI Explorer</span>
+        </div>
+        {pkg && (
+          <>
+            <div className="qe-docname" title={pkg.name}>
+              <span className="qe-docname-title">{title}</span>
+              <span className="qe-docname-file">{pkg.name}</span>
+            </div>
+            <nav className="qe-modes" role="tablist" aria-label="Visualization mode">
+              {MODES.map(m => (
+                <button
+                  key={m.id}
+                  role="tab"
+                  aria-selected={mode === m.id}
+                  className={`qe-mode ${mode === m.id ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setMode(m.id);
+                    setSelected(undefined);
+                    setFitSignal(s => s + 1);
+                  }}
+                  data-testid={`mode-${m.id}`}
+                >
+                  {m.icon}
+                  {m.label}
+                </button>
+              ))}
+            </nav>
+          </>
+        )}
+        <div className="qe-topbar-right">
+          {pkg && (
+            <button className={`qe-issues-btn ${counts.error ? 'has-errors' : counts.warning ? 'has-warnings' : ''}`} onClick={() => setShowIssues(s => !s)} data-testid="issues-toggle" aria-pressed={showIssues}>
+              {counts.error > 0 && (
+                <span className="sev-error">
+                  <IconError /> {counts.error}
+                </span>
+              )}
+              <span className="sev-warning">
+                <IconWarning /> {counts.warning}
+              </span>
+              Issues
+            </button>
+          )}
+          <button className="qe-btn qe-btn-primary" onClick={() => fileInput.current?.click()} data-testid="open-package">
+            <IconUpload /> Open package
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".zip,.xml,application/zip"
+            hidden
+            data-testid="file-input"
+            onChange={e => {
+              const f = e.target.files?.[0];
+              if (f) void loadFile(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+      </header>
+
+      <main className="qe-main">
+        {!pkg && <Welcome onOpenFile={() => fileInput.current?.click()} onDemo={loadDemo} loading={loading} />}
+        {pkg && ctx && (
+          <div className="qe-workspace">
+            <div className="qe-canvas" data-testid="canvas" data-mode={mode} data-detail={detail}>
+              <ExplorerContext.Provider value={ctx}>
+                {graph && <Canvas graph={graph} vertical={direction === 'DOWN'} selected={selected} onSelect={setSelected} onDetailChange={setZoomDetail} fitSignal={fitSignal} />}
+              </ExplorerContext.Provider>
+              <div className="qe-floating-toolbar" role="toolbar" aria-label="Canvas tools">
+                <button className="qe-tool" onClick={() => void rf.fitView({ padding: 0.08, duration: 300 })} title="Fit to view" aria-label="Fit to view" data-testid="fit-view">
+                  <IconFit />
+                </button>
+                <button className="qe-tool" onClick={() => setDirection(d => (d === 'RIGHT' ? 'DOWN' : 'RIGHT'))} title="Toggle layout direction" aria-label="Toggle layout direction">
+                  <IconDirection down={direction === 'DOWN'} />
+                </button>
+                <button
+                  className="qe-tool"
+                  onClick={() => {
+                    setCollapsed(new Set(collapsed));
+                    setFitSignal(s => s + 1);
+                  }}
+                  title="Re-run automatic layout"
+                  aria-label="Automatic layout"
+                  data-testid="relayout"
+                >
+                  <IconLayout />
+                </button>
+                <span className="qe-tool-sep" />
+                <button className="qe-tool-text" onClick={() => setCollapsed(new Set(allContainers))} data-testid="collapse-all">
+                  Collapse all
+                </button>
+                <button className="qe-tool-text" onClick={() => setCollapsed(new Set())} data-testid="expand-all">
+                  Expand all
+                </button>
+                <span className="qe-tool-sep" />
+                <label className="qe-detail-select">
+                  <span>Detail</span>
+                  <select value={detailOverride} onChange={e => setDetailOverride(e.target.value as DetailLevel | 'auto')} data-testid="detail-select">
+                    <option value="auto">Auto ({zoomDetail})</option>
+                    <option value="overview">Overview</option>
+                    <option value="thumbnail">Thumbnails</option>
+                    <option value="full">Full previews</option>
+                  </select>
+                </label>
+              </div>
+              <Legend mode={mode} />
+              {layoutBusy && <div className="qe-busy">Laying out…</div>}
+            </div>
+            {showInspector && graph ? (
+              <Inspector index={index!} graph={graph} assets={assets!} selected={selected} onSelect={s => (s?.type === 'node' ? focusNode(s.id) : setSelected(s))} onClose={() => setShowInspector(false)} />
+            ) : (
+              <button className="qe-inspector-open" onClick={() => setShowInspector(true)}>
+                Inspector
+              </button>
+            )}
+          </div>
+        )}
+        {pkg && showIssues && (
+          <IssuesPanel
+            diagnostics={pkg.diagnostics}
+            canLocate={d => !!locate(d)}
+            onPick={d => {
+              const id = locate(d);
+              if (id) focusNode(id);
+            }}
+            onClose={() => setShowIssues(false)}
+          />
+        )}
+      </main>
+
+      {dragging && (
+        <div className="qe-drop-overlay" data-testid="drop-overlay">
+          <div>
+            <IconUpload width={28} height={28} />
+            <strong>Drop the QTI 3 package to explore it</strong>
+            <span>It stays in your browser.</span>
+          </div>
+        </div>
+      )}
+      {loading && <div className="qe-toast">Reading package…</div>}
+      {error && (
+        <div className="qe-toast is-error" role="alert">
+          <IconError /> {error}
+          <button className="qe-link" onClick={() => setError(undefined)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -66,7 +66,8 @@ export interface GraphEdge {
   label?: string;
   /** Model reference used by the inspector (e.g. transition id). */
   ref?: string;
-  flags: { inactive?: boolean; invalid?: boolean; merged?: number };
+  /** layoutOnly: guides ELK (authored order) but is not rendered. */
+  flags: { inactive?: boolean; invalid?: boolean; merged?: number; layoutOnly?: boolean };
   note?: string;
 }
 

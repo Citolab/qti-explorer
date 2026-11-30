@@ -183,6 +183,19 @@ export function buildGraph(index: ModelIndex, mode: ViewMode, options: BuildOpti
     }
   }
 
+  // Resources and scoring views have no navigation edges; invisible authored-order edges keep
+  // the test structure laid out as a readable sequence instead of a single stacked column.
+  if (mode === 'resources' || mode === 'scoring') {
+    for (const test of pkg.tests) {
+      const nav = index.navigation.get(test.id)!;
+      for (const t of nav.transitions) {
+        if (t.kind !== 'sequential' && t.kind !== 'free' && t.kind !== 'part') continue;
+        if (t.from === nav.startId || t.to === nav.endId) continue;
+        addEdge({ kind: t.kind, source: t.from, target: t.to, flags: { layoutOnly: true } });
+      }
+    }
+  }
+
   if (mode === 'resources') {
     const userNodeId = (u: string) => u; // item ref ids, `unref:` ids and `stimulus:` ids
     for (const [path, users] of index.stimulusUsers) {

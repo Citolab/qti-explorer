@@ -1,5 +1,4 @@
-import ELK from 'elkjs/lib/elk.bundled.js';
-import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
+import type { ELK as ElkInstance, ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api';
 import type { AssessmentGraph, GraphEdge, GraphNode } from '../graph/types';
 
 /**
@@ -36,7 +35,12 @@ export interface PositionedGraph {
   height: number;
 }
 
-const elk = new ELK();
+// ELK is large (~1.5 MB); load it on first layout so the start screen is fast.
+let elkPromise: Promise<ElkInstance> | undefined;
+function getElk(): Promise<ElkInstance> {
+  elkPromise ??= import('elkjs/lib/elk.bundled.js').then(m => new m.default());
+  return elkPromise;
+}
 
 export const CONTAINER_PADDING = { top: 76, left: 28, bottom: 28, right: 28 };
 export const LABEL_MAX_CHARS = 38;
@@ -50,7 +54,7 @@ export function estimateLabelSize(text: string) {
 }
 
 function isLabelled(e: GraphEdge) {
-  return !!e.label && (e.kind === 'branch' || e.kind === 'skip' || e.kind === 'condition-dependency' || e.kind === 'sequential' || e.kind === 'score');
+  return !!e.label && !e.flags.layoutOnly && (e.kind === 'branch' || e.kind === 'skip' || e.kind === 'condition-dependency' || e.kind === 'sequential');
 }
 
 export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirection = 'RIGHT'): Promise<PositionedGraph> {
@@ -78,14 +82,20 @@ export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirec
   };
 
   const nodeIds = new Set(graph.nodes.map(n => n.id));
+  // Nodes are generated in authored (document) order. Invalid backward edges (e.g. a branch
+  // rule targeting an earlier item) are handed to ELK reversed, so they cannot reorder the
+  // authored sequence; their routes are flipped back afterwards.
+  const order = new Map(graph.nodes.map((n, i) => [n.id, i]));
+  const reversed = new Set(graph.edges.filter(e => e.flags.invalid && (order.get(e.target) ?? 0) < (order.get(e.source) ?? 0)).map(e => e.id));
   const edges: ElkExtendedEdge[] = graph.edges
     .filter(e => nodeIds.has(e.source) && nodeIds.has(e.target))
     .map(e => {
       const text = isLabelled(e) ? edgeLabelText(e.label!) : undefined;
+      const rev = reversed.has(e.id);
       return {
         id: e.id,
-        sources: [e.source],
-        targets: [e.target],
+        sources: [rev ? e.target : e.source],
+        targets: [rev ? e.source : e.target],
         labels: text ? [{ id: `${e.id}_l`, text, ...estimateLabelSize(text) }] : undefined
       };
     });
@@ -117,6 +127,7 @@ export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirec
     edges
   };
 
+  const elk = await getElk();
   const result = await elk.layout(root);
 
   const byId = new Map(graph.nodes.map(n => [n.id, n]));
@@ -140,6 +151,7 @@ export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirec
       const s = e.sections?.[0];
       if (!s) continue;
       const points = [s.startPoint, ...(s.bendPoints ?? []), s.endPoint].map(p => ({ x: p.x + off.x, y: p.y + off.y }));
+      if (reversed.has(e.id)) points.reverse();
       const l = e.labels?.[0];
       routes.set(e.id, {
         points,

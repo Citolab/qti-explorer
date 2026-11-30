@@ -76,7 +76,7 @@ function textEntryItem({ id, title, before, after, correct, baseType = 'string',
     <qti-correct-response><qti-value>${correct}</qti-value></qti-correct-response>
   </qti-response-declaration>
 ${scoreDecls()}`,
-    body: `${img ? `    <p><img src="${img.src}" alt="${esc(img.alt)}" width="${img.width ?? 300}"/></p>\n` : ''}    <p>${before} <qti-text-entry-interaction response-identifier="RESPONSE" expected-length="6"/> ${after}</p>`,
+    body: `${stimuli?.length ? stimuli.map(s => `    <div data-stimulus-idref="${s.id}"></div>\n`).join('') : ''}${img ? `    <p><img src="${img.src}" alt="${esc(img.alt)}" width="${img.width ?? 300}"/></p>\n` : ''}    <p>${before} <qti-text-entry-interaction response-identifier="RESPONSE" expected-length="6"/> ${after}</p>`,
     rp: `<qti-response-processing template="${RP('match_correct')}"/>`
   });
 }

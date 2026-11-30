@@ -13,6 +13,7 @@
   <qti-assessment-stimulus-ref identifier="STIM-TIDES" href="../stimuli/tides.xml" title="Reading a tide chart"/>
   <qti-stylesheet href="../css/reading.css" type="text/css"/>
   <qti-item-body>
+    <div data-stimulus-idref="STIM-TIDES"></div>
     <p>How many high tides are shown on the chart? <qti-text-entry-interaction response-identifier="RESPONSE" expected-length="6"/> </p>
   </qti-item-body>
   <qti-response-processing template="https://purl.imsglobal.org/spec/qti/v3p0/rptemplates/match_correct.xml"/>

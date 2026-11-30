@@ -162,3 +162,13 @@ describe('graph generation and layout', () => {
     }
   });
 });
+
+describe('layout keeps authored order', () => {
+  it('does not let an invalid backward branch reorder items', async () => {
+    const g = buildGraph(buildIndex(loadDemo('diagnostics-showcase')), 'navigation');
+    const p = await layoutGraph(g);
+    const x = (id: string) => p.nodes.find(n => n.sublabel === id)!.absX;
+    expect(x('D01')).toBeLessThan(x('D02'));
+    expect(x('D02')).toBeLessThan(x('D03'));
+  });
+});
