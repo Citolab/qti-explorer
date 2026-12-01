@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120" viewBox="0 0 320 120">
+  <rect width="320" height="120" fill="#f0f9ff"/>
+  <line x1="0" y1="100" x2="320" y2="100" stroke="#64748b" stroke-width="3"/>
+  <line x1="4" y1="104" x2="14" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="24" y1="104" x2="34" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="44" y1="104" x2="54" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="64" y1="104" x2="74" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="84" y1="104" x2="94" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="104" y1="104" x2="114" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="124" y1="104" x2="134" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="144" y1="104" x2="154" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="164" y1="104" x2="174" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="184" y1="104" x2="194" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="204" y1="104" x2="214" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="224" y1="104" x2="234" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="244" y1="104" x2="254" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="264" y1="104" x2="274" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="284" y1="104" x2="294" y2="104" stroke="#94a3b8" stroke-width="3"/><line x1="304" y1="104" x2="314" y2="104" stroke="#94a3b8" stroke-width="3"/>
+  <rect x="40" y="44" width="170" height="48" rx="10" fill="#2563eb"/>
+  <path d="M210 44 h30 q24 0 30 48 h-60z" fill="#1d4ed8"/>
+  <rect x="48" y="54" width="24" height="16" rx="3" fill="#bfdbfe"/><rect x="88" y="54" width="24" height="16" rx="3" fill="#bfdbfe"/><rect x="128" y="54" width="24" height="16" rx="3" fill="#bfdbfe"/><rect x="168" y="54" width="24" height="16" rx="3" fill="#bfdbfe"/>
+  <circle cx="70" cy="94" r="7" fill="#0f172a"/><circle cx="120" cy="94" r="7" fill="#0f172a"/><circle cx="170" cy="94" r="7" fill="#0f172a"/><circle cx="230" cy="94" r="7" fill="#0f172a"/>
+  <path d="M20 60 h14 M10 72 h24 M24 84 h10" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+</svg>

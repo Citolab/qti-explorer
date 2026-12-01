@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest xmlns="http://www.imsglobal.org/xsd/qti/qtiv3p0/imscp_v1p1" xmlns:imsmd="http://ltsc.ieee.org/xsd/LOM" identifier="MANIFEST-DETECTIVE">
+  <metadata>
+    <schema>QTI Package</schema>
+    <schemaversion>3.0.0</schemaversion>
+    <imsmd:lom><imsmd:general><imsmd:title><imsmd:string language="en">The Case of the Missing Cookie</imsmd:string></imsmd:title></imsmd:general></imsmd:lom>
+  </metadata>
+  <organizations/>
+  <resources>
+    <resource identifier="RES-detective-cookie" type="imsqti_item_xmlv3p0" href="item.xml">
+      <file href="item.xml"/>
+      <file href="images/baker.svg"/>
+      <file href="images/cat.svg"/>
+      <file href="images/tess.svg"/>
+      <file href="images/tom.svg"/>
+      <file href="images/cookie-jar.svg"/>
+    </resource>
+  </resources>
+</manifest>

@@ -20,6 +20,17 @@ const ITEMS: Record<ViewMode, { cls: string; label: string }[]> = {
     { cls: 'line kind-uses-asset', label: 'Uses asset' },
     { cls: 'box shared', label: 'Shared by several items' }
   ],
+  'item-states': [
+    { cls: 'line kind-transition', label: 'State transition (response processing)' },
+    { cls: 'line kind-shows', label: 'State shows feedback' },
+    { cls: 'line kind-reveals', label: 'Feedback reveals interaction' },
+    { cls: 'box state-active', label: 'Current state (simulation)' }
+  ],
+  'item-dataflow': [
+    { cls: 'line kind-flow', label: 'Value flows into' },
+    { cls: 'line kind-flow-condition', label: 'Read in a condition' },
+    { cls: 'line kind-correct-response', label: 'Sets correct response' }
+  ],
   scoring: [
     { cls: 'line kind-score', label: 'Item score → test outcome' },
     { cls: 'line kind-outcome-dependency', label: 'Outcome → outcome' },

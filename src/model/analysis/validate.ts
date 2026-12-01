@@ -21,7 +21,8 @@ export function validatePackage(pkg: AssessmentPackage): void {
       if (!findFile(pkg.files, a)) d.push({ code: 'asset.missing', severity: 'warning', file: item.file, message: `${item.identifier} references missing asset ${a}.` });
     }
     // Declared outcomes vs. response processing writes.
-    const declared = new Set(item.variables.map(v => v.identifier));
+    // Built-in item variables (QTI ASI §5): never declared by authors.
+    const declared = new Set([...item.variables.map(v => v.identifier), 'completionStatus', 'numAttempts', 'duration']);
     for (const r of item.responseProcessing.rules) {
       for (const w of r.writes) {
         if (!declared.has(w)) d.push({ code: 'item.undeclared-variable', severity: 'warning', file: item.file, message: `${item.identifier}: response processing sets undeclared variable ${w}.` });

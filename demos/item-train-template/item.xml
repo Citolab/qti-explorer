@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="train-journey" title="Train Journey (randomized)" adaptive="false" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="RESPONSE" cardinality="single" base-type="integer"/>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" normal-maximum="1">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="FEEDBACK" cardinality="single" base-type="identifier"/>
+  <qti-template-declaration identifier="TIME" cardinality="single" base-type="integer" math-variable="true" param-variable="true"/>
+  <qti-template-declaration identifier="SPEED" cardinality="single" base-type="integer" math-variable="true" param-variable="true"/>
+  <qti-template-declaration identifier="DIST" cardinality="single" base-type="integer" math-variable="true" param-variable="true"/>
+  <qti-template-declaration identifier="CITY" cardinality="single" base-type="string" param-variable="true"/>
+  <qti-template-processing>
+    <qti-set-template-value identifier="TIME"><qti-random-integer min="2" max="5"/></qti-set-template-value>
+    <qti-set-template-value identifier="SPEED"><qti-random-integer min="60" max="140" step="10"/></qti-set-template-value>
+    <qti-set-template-value identifier="DIST"><qti-product><qti-variable identifier="SPEED"/><qti-variable identifier="TIME"/></qti-product></qti-set-template-value>
+    <!-- Keep journeys realistic: never more than 500 km. -->
+    <qti-template-constraint><qti-lte><qti-variable identifier="DIST"/><qti-base-value base-type="integer">500</qti-base-value></qti-lte></qti-template-constraint>
+    <qti-set-template-value identifier="CITY">
+      <qti-random><qti-multiple><qti-base-value base-type="string">Amsterdam</qti-base-value><qti-base-value base-type="string">Utrecht</qti-base-value><qti-base-value base-type="string">Groningen</qti-base-value><qti-base-value base-type="string">Arnhem</qti-base-value></qti-multiple></qti-random>
+    </qti-set-template-value>
+    <qti-set-correct-response identifier="RESPONSE"><qti-variable identifier="SPEED"/></qti-set-correct-response>
+  </qti-template-processing>
+  <qti-item-body>
+    <p><img src="images/train.svg" alt="A blue train on a track" width="320" height="120"/></p>
+    <p>A train leaves <qti-printed-variable identifier="CITY"/> and travels <qti-printed-variable identifier="DIST"/> km in <qti-printed-variable identifier="TIME"/> hours without stopping.</p>
+    <p>What is its average speed? <qti-text-entry-interaction response-identifier="RESPONSE" expected-length="4"/> km/h</p>
+    <qti-feedback-block outcome-identifier="FEEDBACK" show-hide="show" identifier="empty">
+      <qti-content-body><p>Type a whole number first.</p></qti-content-body>
+    </qti-feedback-block>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-response-condition>
+      <qti-response-if>
+        <qti-is-null><qti-variable identifier="RESPONSE"/></qti-is-null>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">0</qti-base-value></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="FEEDBACK"><qti-base-value base-type="identifier">empty</qti-base-value></qti-set-outcome-value>
+      </qti-response-if>
+      <qti-response-else-if>
+        <qti-match><qti-variable identifier="RESPONSE"/><qti-correct identifier="RESPONSE"/></qti-match>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">1</qti-base-value></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="FEEDBACK"><qti-base-value base-type="identifier">correct</qti-base-value></qti-set-outcome-value>
+      </qti-response-else-if>
+      <qti-response-else-if>
+        <!-- Misconception: multiplied distance and time -->
+        <qti-match><qti-variable identifier="RESPONSE"/><qti-product><qti-variable identifier="DIST"/><qti-variable identifier="TIME"/></qti-product></qti-match>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">0</qti-base-value></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="FEEDBACK"><qti-base-value base-type="identifier">multiplied</qti-base-value></qti-set-outcome-value>
+      </qti-response-else-if>
+      <qti-response-else-if>
+        <!-- Misconception: answered with the distance -->
+        <qti-match><qti-variable identifier="RESPONSE"/><qti-variable identifier="DIST"/></qti-match>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">0</qti-base-value></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="FEEDBACK"><qti-base-value base-type="identifier">distance</qti-base-value></qti-set-outcome-value>
+      </qti-response-else-if>
+      <qti-response-else>
+        <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">0</qti-base-value></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="FEEDBACK"><qti-base-value base-type="identifier">incorrect</qti-base-value></qti-set-outcome-value>
+      </qti-response-else>
+    </qti-response-condition>
+  </qti-response-processing>
+  <qti-modal-feedback outcome-identifier="FEEDBACK" show-hide="show" identifier="correct">
+    <qti-content-body><p>Correct: <qti-printed-variable identifier="DIST"/> km ÷ <qti-printed-variable identifier="TIME"/> h = <qti-printed-variable identifier="SPEED"/> km/h.</p></qti-content-body>
+  </qti-modal-feedback>
+  <qti-modal-feedback outcome-identifier="FEEDBACK" show-hide="show" identifier="multiplied">
+    <qti-content-body><p>You multiplied distance and time. Speed is distance <em>divided</em> by time: <qti-printed-variable identifier="DIST"/> ÷ <qti-printed-variable identifier="TIME"/>.</p></qti-content-body>
+  </qti-modal-feedback>
+  <qti-modal-feedback outcome-identifier="FEEDBACK" show-hide="show" identifier="distance">
+    <qti-content-body><p>That is the distance, not the speed. How many kilometres does the train cover in one hour?</p></qti-content-body>
+  </qti-modal-feedback>
+  <qti-modal-feedback outcome-identifier="FEEDBACK" show-hide="show" identifier="incorrect">
+    <qti-content-body><p>Not quite. Average speed = distance ÷ time = <qti-printed-variable identifier="DIST"/> ÷ <qti-printed-variable identifier="TIME"/>.</p></qti-content-body>
+  </qti-modal-feedback>
+</qti-assessment-item>

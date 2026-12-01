@@ -28,10 +28,23 @@ interface Props {
   assets: AssetResolver;
   /** When false, the preview is inert (pointer-events disabled) — used for thumbnails. */
   interactive?: boolean;
+  /** Simulation: receives the rendered <qti-assessment-item> once it is connected. */
+  onItemElement?: (el: RenderedItem) => void;
+  /** Simulation: receives variable values whenever the item context changes. */
+  onVariables?: (vars: { identifier: string; value: string | string[] | null; type?: string }[]) => void;
 }
 
-export const QtiPreview = memo(function QtiPreview({ item, pkg, assets, interactive = false }: Props) {
+/** The parts of the qti-components <qti-assessment-item> API the explorer uses. */
+export interface RenderedItem extends HTMLElement {
+  processResponse(countNumAttempts?: boolean, reportValidity?: boolean): boolean;
+  variables: { identifier: string; value: string | string[] | null; type?: string }[];
+}
+
+export const QtiPreview = memo(function QtiPreview({ item, pkg, assets, interactive = false, onItemElement, onVariables }: Props) {
   const host = useRef<HTMLDivElement>(null);
+  // Callbacks in refs so changing them never re-renders the item.
+  const cb = useRef({ onItemElement, onVariables });
+  cb.current = { onItemElement, onVariables };
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string>();
 
@@ -82,6 +95,22 @@ export const QtiPreview = memo(function QtiPreview({ item, pkg, assets, interact
         // Set the XML before connecting: <item-container> parses `itemXML` in connectedCallback;
         // its change watcher only runs after the first update.
         container.itemXML = assets.rewrite(item.xml, item.file);
+        // Simulation hooks: report the rendered item and every context change.
+        const findItem = () => container.shadowRoot?.querySelector('qti-assessment-item') as RenderedItem | null;
+        const report = () => {
+          const rendered = findItem();
+          if (rendered && cb.current.onVariables) cb.current.onVariables(rendered.variables);
+        };
+        qtiItem.addEventListener('qti-assessment-item-connected', () => {
+          const rendered = findItem();
+          if (rendered) cb.current.onItemElement?.(rendered);
+          // Template processing finishes asynchronously after connecting.
+          requestAnimationFrame(report);
+          setTimeout(report, 250);
+        });
+        for (const ev of ['qti-item-context-updated', 'qti-interaction-changed', 'qti-outcome-changed']) {
+          qtiItem.addEventListener(ev, () => requestAnimationFrame(report));
+        }
         el.appendChild(qtiItem);
         setState('ready');
       })

@@ -13,6 +13,7 @@ interface Props {
   selected?: { type: 'node' | 'edge'; id: string };
   onSelect: (s?: { type: 'node' | 'edge'; id: string }) => void;
   onClose: () => void;
+  onOpenItem?: (path: string) => void;
 }
 
 const EDGE_EXPLANATION: Record<string, string> = {
@@ -28,7 +29,7 @@ const EDGE_EXPLANATION: Record<string, string> = {
   'condition-dependency': 'A branch rule or pre-condition reads this variable.'
 };
 
-export function Inspector({ index, graph, assets, selected, onSelect, onClose }: Props) {
+export function Inspector({ index, graph, assets, selected, onSelect, onClose, onOpenItem }: Props) {
   const node = selected?.type === 'node' ? graph.nodes.find(n => n.id === selected.id) : undefined;
   const edge = selected?.type === 'edge' ? graph.edges.find(e => e.id === selected.id) : undefined;
   return (
@@ -41,7 +42,7 @@ export function Inspector({ index, graph, assets, selected, onSelect, onClose }:
       </div>
       <div className="qe-inspector-body">
         {!node && !edge && <PackageSummary index={index} />}
-        {node && <NodeDetails node={node} index={index} graph={graph} assets={assets} onSelect={onSelect} />}
+        {node && <NodeDetails node={node} index={index} graph={graph} assets={assets} onSelect={onSelect} onOpenItem={onOpenItem} />}
         {edge && <EdgeDetails edge={edge} index={index} graph={graph} onSelect={onSelect} />}
       </div>
     </aside>
@@ -287,7 +288,7 @@ function Connections({ id, graph, onSelect }: { id: string; graph: PositionedGra
   );
 }
 
-function NodeDetails({ node, index, graph, assets, onSelect }: { node: PositionedNode; index: ModelIndex; graph: PositionedGraph; assets: AssetResolver; onSelect: Props['onSelect'] }) {
+function NodeDetails({ node, index, graph, assets, onSelect, onOpenItem }: { node: PositionedNode; index: ModelIndex; graph: PositionedGraph; assets: AssetResolver; onSelect: Props['onSelect']; onOpenItem?: (path: string) => void }) {
   const entity = index.entities.get(node.ref);
   const diags = index.pkg.diagnostics.filter(d => d.entityId === node.ref || (entity?.kind === 'itemRef' && entity.item && d.file === entity.item.file && !d.entityId));
   const kindTitle: Record<string, string> = {
@@ -305,6 +306,11 @@ function NodeDetails({ node, index, graph, assets, onSelect }: { node: Positione
     <div data-testid="inspector-node">
       <div className="qe-insp-kind">{kindTitle[node.kind]}</div>
       <h3 className="qe-insp-title">{node.label}</h3>
+      {node.kind === 'item' && onOpenItem && itemPathOf(node, index) && (
+        <button className="qe-btn qe-btn-primary qe-open-item" onClick={() => onOpenItem(itemPathOf(node, index)!)} data-testid="open-item-logic">
+          Explore item logic →
+        </button>
+      )}
       {node.flags.unreachable && (
         <div className="qe-note tone-warning">
           <IconWarning /> No route from the start of the test reaches this element (constant conditions only).
@@ -573,6 +579,12 @@ function PackageSummary({ index }: { index: ModelIndex }) {
       <p className="qe-muted">The package is processed entirely in this browser tab. Nothing is uploaded.</p>
     </div>
   );
+}
+
+function itemPathOf(node: PositionedNode, index: ModelIndex): string | undefined {
+  if (node.ref.startsWith('unref:')) return node.ref.slice(6);
+  const e = index.entities.get(node.ref);
+  return e?.kind === 'itemRef' && e.item ? e.item.file : undefined;
 }
 
 /** Minimal XML pretty printer for display only. */

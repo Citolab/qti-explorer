@@ -161,3 +161,98 @@ test('rejects a file that is not a ZIP package', async ({ page }) => {
   await page.getByTestId('file-input').setInputFiles({ name: 'notes.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip') });
   await expect(page.getByRole('alert')).toContainText('not a readable ZIP archive');
 });
+
+// ---------------------------------------------------------------------------------------------
+// Item logic view
+// ---------------------------------------------------------------------------------------------
+
+const simItem = (page: Page) => page.getByTestId('sim-item');
+const itemVar = (page: Page, id: string) =>
+  page.evaluate(id => {
+    const it = document.querySelector('[data-testid=sim-item] item-container')!.shadowRoot!.querySelector('qti-assessment-item') as unknown as { variables: { identifier: string; value: unknown }[] };
+    return it.variables.find(v => v.identifier === id)?.value;
+  }, id);
+
+test('item demos are offered on the start screen and open in the item view', async ({ page }) => {
+  await page.goto('./');
+  await page.getByTestId('demo-item-detective-adaptive').click();
+  await expect(page.getByTestId('item-title')).toHaveText('The Case of the Missing Cookie');
+  await expect(page.getByTestId('canvas')).toHaveAttribute('data-mode', 'item-states');
+  await expect(page.locator('[data-testid=state-node][data-state="STAGE=briefing"]')).toBeVisible();
+  await expect(page.getByTestId('feedback-node')).toHaveCount(11);
+  await expect(page.getByTestId('edge-label-reveals')).toHaveCount(1);
+});
+
+test('simulates an adaptive story through its states', async ({ page }) => {
+  await page.goto('./?demo=item-detective-adaptive');
+  await expect(simItem(page).locator('qti-simple-choice').first()).toBeVisible();
+  await expect(page.getByTestId('sim-state-STAGE')).toHaveText('briefing');
+  const ask = async (who: string) => {
+    await simItem(page).locator(`qti-choice-interaction[response-identifier=SUSPECT] qti-simple-choice[identifier=${who}]`).click();
+    await page.getByTestId('sim-submit').click();
+  };
+  await ask('TESS');
+  await expect(page.getByTestId('sim-state-STAGE')).toHaveText('investigating');
+  await expect(page.locator('[data-testid=state-node][data-state="STAGE=investigating"]')).toHaveAttribute('data-active', 'true');
+  // show-hide="hide": Tess's statement appears once she is crossed off REMAINING.
+  await expect(page.locator('[data-testid=feedback-node][data-feedback="REMAINING=TESS"]')).toHaveAttribute('data-visible', 'true');
+  await ask('TOM');
+  await ask('BAKER');
+  await expect(page.getByTestId('sim-state-STAGE')).toHaveText('accuse');
+  const accuse = simItem(page).locator('qti-choice-interaction[response-identifier=ACCUSE] qti-simple-choice[identifier=TOM]');
+  await expect(accuse).toBeVisible();
+  await accuse.click();
+  await page.getByTestId('sim-submit').click();
+  await expect(page.getByTestId('sim-state-STAGE')).toHaveText('solved');
+  await expect(page.locator('[data-testid=feedback-node][data-feedback="STAGE=solved"]')).toHaveAttribute('data-visible', 'true');
+  await expect(page.locator('.qe-edge.is-active')).not.toHaveCount(0);
+  await expect(page.getByTestId('sim-log')).toContainText('STAGE accuse → solved');
+  expect(await itemVar(page, 'SCORE')).toBe('2');
+});
+
+test('template variables are generated, printed and drive the correct response', async ({ page }) => {
+  await page.goto('./?demo=item-train-template');
+  await expect(simItem(page).locator('qti-text-entry-interaction')).toBeVisible();
+  await expect.poll(() => itemVar(page, 'DIST')).not.toBeNull();
+  const dist = Number(await itemVar(page, 'DIST'));
+  const time = Number(await itemVar(page, 'TIME'));
+  expect(dist).toBeLessThanOrEqual(500); // qti-template-constraint
+  await expect(simItem(page)).toContainText(`${dist} km in ${time} hours`);
+  await simItem(page).locator('qti-text-entry-interaction input').fill(String(dist / time));
+  await page.getByTestId('sim-submit').click();
+  await expect(page.getByTestId('sim-state-FEEDBACK')).toHaveText('correct');
+  await page.keyboard.press('Escape');
+  await page.getByTestId('mode-item-dataflow').click();
+  await expect(page.getByTestId('edge-label-correct-response')).toHaveCount(1);
+  await expect(page.locator('[data-testid=variable-node][data-variable=SPEED] [data-testid=variable-value]')).toHaveText(String(dist / time));
+});
+
+test('an end-attempt hint button walks the hint ladder', async ({ page }) => {
+  await page.goto('./?demo=item-fraction-hints');
+  const hint = simItem(page).locator('qti-end-attempt-interaction');
+  await expect(hint).toBeVisible();
+  await hint.click();
+  await expect(page.getByTestId('sim-state-STAGE')).toHaveText('hint1');
+  await hint.click();
+  await expect(page.getByTestId('sim-state-STAGE')).toHaveText('hint2');
+  await expect(page.locator('[data-testid=state-node][data-state="STAGE=hint2"]')).toHaveAttribute('data-active', 'true');
+  const sum = String(await itemVar(page, 'SUM'));
+  const d = String(await itemVar(page, 'D'));
+  const inputs = simItem(page).locator('qti-text-entry-interaction input');
+  await inputs.nth(0).fill(sum);
+  await inputs.nth(1).fill(d);
+  await page.getByTestId('sim-submit').click();
+  await expect(page.getByTestId('sim-state-STAGE')).toHaveText('solved');
+  expect(await itemVar(page, 'SCORE')).toBe('1');
+});
+
+test('opens the item view from a test and returns', async ({ page }) => {
+  await openDemo(page, 'math-adaptive-screening');
+  await page.locator('[data-testid=item-node][data-identifier=M03]').click();
+  await page.getByTestId('open-item-logic').click();
+  await expect(page.getByTestId('item-title')).toHaveText('Routing: solving equations');
+  await page.getByTestId('tab-inspect').click();
+  await expect(page.getByTestId('item-inspector-summary')).toContainText('match_correct');
+  await page.getByTestId('back-to-package').click();
+  await expect(page.getByTestId('item-node')).toHaveCount(14);
+});

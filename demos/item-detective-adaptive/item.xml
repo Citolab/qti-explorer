@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="detective-cookie" title="The Case of the Missing Cookie" adaptive="true" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="SUSPECT" cardinality="single" base-type="identifier"/>
+  <qti-response-declaration identifier="ACCUSE" cardinality="single" base-type="identifier">
+    <qti-correct-response><qti-value>TOM</qti-value></qti-correct-response>
+  </qti-response-declaration>
+  <qti-outcome-declaration identifier="STAGE" cardinality="single" base-type="identifier">
+    <qti-default-value><qti-value>briefing</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <!-- Suspects not questioned yet. A statement is hidden while its suspect is still in this list. -->
+  <qti-outcome-declaration identifier="REMAINING" cardinality="multiple" base-type="identifier">
+    <qti-default-value><qti-value>BAKER</qti-value><qti-value>CAT</qti-value><qti-value>TESS</qti-value><qti-value>TOM</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="VERDICT" cardinality="single" base-type="identifier"/>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" normal-maximum="2">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="MAXSCORE" cardinality="single" base-type="float">
+    <qti-default-value><qti-value>2</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-item-body>
+    <p>Someone took the last chocolate-chip cookie from the jar in the staff kitchen. Four suspects were nearby.</p>
+    <p><img src="images/cookie-jar.svg" alt="An empty cookie jar with a few crumbs" width="220" height="150"/></p>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="briefing">
+      <qti-content-body><p><strong>Detective's notebook:</strong> question the suspects one at a time. Pick a suspect and submit to hear their statement.</p></qti-content-body>
+    </qti-feedback-block>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="investigating">
+      <qti-content-body><p>Good. Keep going — question at least three suspects before you make an accusation.</p></qti-content-body>
+    </qti-feedback-block>
+    <qti-choice-interaction response-identifier="SUSPECT" shuffle="false" max-choices="1">
+      <qti-prompt>Who do you want to question?</qti-prompt>
+        <qti-simple-choice identifier="BAKER">
+          <img src="images/baker.svg" alt="Bram the baker" width="48" height="48"/> <strong>Bram the baker</strong>
+          <qti-feedback-inline outcome-identifier="REMAINING" show-hide="hide" identifier="BAKER"> — <em>“I was icing a birthday cake all morning. My hands were covered in pink frosting — and look, the jar has no pink fingerprints.”</em></qti-feedback-inline>
+        </qti-simple-choice>
+        <qti-simple-choice identifier="CAT">
+          <img src="images/cat.svg" alt="Mochi, the office cat" width="48" height="48"/> <strong>Mochi, the office cat</strong>
+          <qti-feedback-inline outcome-identifier="REMAINING" show-hide="hide" identifier="CAT"> — <em>“Mochi blinks slowly from the radiator. No crumbs in her whiskers. Cats cannot open screw-top jars anyway.”</em></qti-feedback-inline>
+        </qti-simple-choice>
+        <qti-simple-choice identifier="TESS">
+          <img src="images/tess.svg" alt="Tess" width="48" height="48"/> <strong>Tess</strong>
+          <qti-feedback-inline outcome-identifier="REMAINING" show-hide="hide" identifier="TESS"> — <em>“I saw my twin brother Tom walk into the kitchen at ten. He said he was going to "check the fridge".”</em></qti-feedback-inline>
+        </qti-simple-choice>
+        <qti-simple-choice identifier="TOM">
+          <img src="images/tom.svg" alt="Tom" width="48" height="48"/> <strong>Tom</strong>
+          <qti-feedback-inline outcome-identifier="REMAINING" show-hide="hide" identifier="TOM"> — <em>“Me? I was in the meeting room all morning. (You notice a few chocolate crumbs on his sleeve.)”</em></qti-feedback-inline>
+        </qti-simple-choice>
+    </qti-choice-interaction>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="accuse">
+      <qti-content-body>
+        <p>You have heard enough. Time to name the culprit.</p>
+        <qti-choice-interaction response-identifier="ACCUSE" shuffle="false" max-choices="1">
+          <qti-prompt>Who took the cookie?</qti-prompt>
+        <qti-simple-choice identifier="BAKER">
+          <img src="images/baker.svg" alt="Bram the baker" width="48" height="48"/> <strong>Bram the baker</strong>
+        </qti-simple-choice>
+        <qti-simple-choice identifier="CAT">
+          <img src="images/cat.svg" alt="Mochi, the office cat" width="48" height="48"/> <strong>Mochi, the office cat</strong>
+        </qti-simple-choice>
+        <qti-simple-choice identifier="TESS">
+          <img src="images/tess.svg" alt="Tess" width="48" height="48"/> <strong>Tess</strong>
+        </qti-simple-choice>
+        <qti-simple-choice identifier="TOM">
+          <img src="images/tom.svg" alt="Tom" width="48" height="48"/> <strong>Tom</strong>
+        </qti-simple-choice>
+        </qti-choice-interaction>
+      </qti-content-body>
+    </qti-feedback-block>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="solved">
+      <qti-content-body><p>🔎 <strong>Case closed!</strong> Tom's alibi fell apart: Tess saw him enter the kitchen, and the crumbs on his sleeve did the rest.</p></qti-content-body>
+    </qti-feedback-block>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="wrong">
+      <qti-content-body><p>The accused looks offended — and somewhere down the corridor, someone brushes crumbs off a sleeve…</p></qti-content-body>
+    </qti-feedback-block>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-set-outcome-value identifier="completionStatus"><qti-base-value base-type="identifier">incomplete</qti-base-value></qti-set-outcome-value>
+    <qti-response-condition>
+      <qti-response-if>
+        <!-- Final step: the accusation -->
+        <qti-and><qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">accuse</qti-base-value></qti-match><qti-not><qti-is-null><qti-variable identifier="ACCUSE"/></qti-is-null></qti-not></qti-and>
+        <qti-response-condition>
+          <qti-response-if>
+            <qti-match><qti-variable identifier="ACCUSE"/><qti-correct identifier="ACCUSE"/></qti-match>
+            <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">2</qti-base-value></qti-set-outcome-value>
+            <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">solved</qti-base-value></qti-set-outcome-value>
+            <qti-set-outcome-value identifier="VERDICT"><qti-base-value base-type="identifier">correct</qti-base-value></qti-set-outcome-value>
+          </qti-response-if>
+          <qti-response-else>
+            <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">0</qti-base-value></qti-set-outcome-value>
+            <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">wrong</qti-base-value></qti-set-outcome-value>
+            <qti-set-outcome-value identifier="VERDICT"><qti-base-value base-type="identifier">incorrect</qti-base-value></qti-set-outcome-value>
+          </qti-response-else>
+        </qti-response-condition>
+        <qti-set-outcome-value identifier="completionStatus"><qti-base-value base-type="identifier">completed</qti-base-value></qti-set-outcome-value>
+      </qti-response-if>
+      <qti-response-else-if>
+        <!-- Investigation: cross the questioned suspect off the list -->
+        <qti-and>
+          <qti-not><qti-is-null><qti-variable identifier="SUSPECT"/></qti-is-null></qti-not>
+          <qti-or><qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">briefing</qti-base-value></qti-match><qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">investigating</qti-base-value></qti-match></qti-or>
+        </qti-and>
+        <qti-set-outcome-value identifier="REMAINING"><qti-delete><qti-variable identifier="SUSPECT"/><qti-variable identifier="REMAINING"/></qti-delete></qti-set-outcome-value>
+        <qti-response-condition>
+          <qti-response-if>
+            <qti-lte><qti-container-size><qti-variable identifier="REMAINING"/></qti-container-size><qti-base-value base-type="integer">1</qti-base-value></qti-lte>
+            <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">accuse</qti-base-value></qti-set-outcome-value>
+          </qti-response-if>
+          <qti-response-else>
+            <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">investigating</qti-base-value></qti-set-outcome-value>
+          </qti-response-else>
+        </qti-response-condition>
+      </qti-response-else-if>
+    </qti-response-condition>
+  </qti-response-processing>
+  <qti-modal-feedback outcome-identifier="VERDICT" show-hide="show" identifier="correct">
+    <qti-content-body><p>Well reasoned! Tom claimed an alibi that his own sister contradicted. Score: 2 points.</p></qti-content-body>
+  </qti-modal-feedback>
+  <qti-modal-feedback outcome-identifier="VERDICT" show-hide="show" identifier="incorrect">
+    <qti-content-body><p>Not quite. Compare the statements again: whose story is contradicted by someone else?</p></qti-content-body>
+  </qti-modal-feedback>
+</qti-assessment-item>

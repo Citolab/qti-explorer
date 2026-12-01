@@ -29,7 +29,27 @@ Everything runs in your browser. The package is never uploaded.
   - The *Detail* menu can pin a level.
 - **Inspector:** for any node or connection it shows identifiers, files, attributes, interactions, variables, response and outcome processing, readable branch or pre-condition expressions, the read-only source XML, a full interactive preview, and links to connected nodes.
 - **Issues panel:** every unsupported, invalid or unreachable construct is listed with a stable code. Clicking an entry locates it on the canvas.
+- **Item logic view:** open any item, or drop a single item `.xml`, to see what happens *inside* it. Details under [Item logic view](#item-logic-view).
 - **Unreachable-item detection:** based on constant-folded conditions, for example an always-true branch or a constant-false pre-condition.
+
+## Item logic view
+
+Use *Explore item logic →* in the inspector, or open a package that contains a single item. The view explains items whose behaviour depends on events, such as adaptive items, feedback that appears after certain answers, and template variables.
+
+- **States & feedback.** Every outcome or template variable that drives visible content, or that processing sets to constant values, becomes a **state machine**. An example is `STORY: openingGambit → tempter → goat | prize`.
+  - Transitions come from response or template processing, labelled with their guard, for example `DOOR ≠ NULL`, `otherwise`, or `RESPONSE = switchStrategy`.
+  - Source states are read from conditions such as `STAGE = accuse` or `STAGE = briefing or STAGE = investigating`. Without such a condition the source is "any state".
+  - Each state links to the feedback blocks, inline feedback and modal feedback (and template blocks or inlines) it shows or hides.
+  - Interactions placed inside feedback are drawn as *revealed* by it.
+  - Variables with multiple cardinality, such as `REMAINING ∋ TOM`, are shown as "contains" groups.
+- **Variables & data flow.** Template variables, responses and outcomes, connected by value flows, condition reads and template-set correct responses. Template constraints and printed variables are listed.
+- **Simulator.** The item is rendered with `@citolab/qti-components`.
+  - *Submit attempt* runs the item's response processing in the renderer, and end-attempt buttons work too.
+  - The canvas highlights the current state of every machine and the feedback that is visible, and animates the transition just taken.
+  - An attempt log lists every outcome change.
+- **Inspector.** For each state you see its entering and leaving transitions. For each transition you see the full evaluation path, including the negated earlier branches. Feedback shows its visibility condition and content, and every variable shows which rules read and write it. The item summary lists all template and response processing rules in evaluation order.
+
+This analysis lives in `src/model/item/` (`logic.ts`, `graph.ts`). Like the rest of the model layer it is framework-independent and has its own unit tests.
 
 ## Getting started
 
@@ -54,6 +74,14 @@ Three synthetic QTI 3 packages live in [`demos/`](demos). The XML is committed s
 | `math-adaptive-screening` | Routing item with a branch rule, nested sections (`S-CORE` → `S-ALGEBRA`, `S-GEOMETRY`), a `select 2` + shuffle pool, a section-level branch rule using `qti-test-variables`, an always-true `EXIT_TESTPART`, a pre-condition, two test parts (linear + nonlinear), 8 interaction types, SVG assets, outcome processing. |
 | `reading-shared-stimuli` | Three stimuli shared by several items (one with its own image), a shared stylesheet, a selection pool and a shuffle pool with a `fixed` item, time limits, category-based scoring, a pre-condition in a linear part. |
 | `diagnostics-showcase` | Deliberately broken: a backward branch, an unknown target, a custom operator, an always-true branch that makes items unreachable, a constant-false pre-condition, a missing item file, a QTI 2.2 resource, an unknown vendor element, a branch rule in a nonlinear part, selection with replacement from an included section, an undeclared outcome, an unreferenced item. |
+
+Three synthetic **single-item** demos show the item logic view:
+
+| Demo | What it exercises |
+| --- | --- |
+| `item-detective-adaptive` | Adaptive story: `STAGE` moves through briefing → investigating → accuse → solved or wrong. Inline feedback uses `show-hide="hide"` on a shrinking `REMAINING` container (`qti-delete`, `qti-container-size`). The accusation is a choice interaction nested in a feedback block. Modal verdict feedback. |
+| `item-train-template` | Template variables (`qti-random-integer` with `step`, a random string), a `qti-template-constraint`, a correct response set by template processing, printed variables in the body and in feedback, and misconception feedback (multiplied instead of divided, answered with the distance). |
+| `item-fraction-hints` | Randomized fractions with a hint ladder. A `qti-end-attempt-interaction` moves `STAGE` working → hint1 → hint2 → revealed, and `solved` is reachable from three states. The score is `3 − HINTS`. Inline feedback appears for a wrong answer. |
 
 All demo content is synthetic and written for this project.
 
@@ -137,6 +165,8 @@ These are reported in the issues panel rather than guessed:
 - Expressions outside the supported operator set and `qti-custom-operator` are shown verbatim.
 - Reachability only uses constant conditions. Score-dependent routes are always considered possible.
 - Item-level adaptivity, time limits and attempts are displayed, not simulated.
+- The simulator uses the renderer's own response processing, so it inherits renderer behaviour. Known issue in `@citolab/qti-components@10.0.0-next.36`: `qti-multiple` does not flatten container arguments, so `multiple(QUESTIONED, SUSPECT)` produces `["TESS,TOM", "BAKER"]` (the flattening in `packages/qti-processing/src/components/qti-multiple/qti-multiple.ts` is commented out). `qti-template-block` and `qti-template-inline` are not rendered. The explorer's analysis handles both.
+- The item analysis summarizes standard response-processing templates (`match_correct`, `map_response`) without expanding their rules.
 - Previews depend on `@citolab/qti-components`. PCIs and `qti-custom-interaction` may not render.
 - Packages are untrusted input. Render copies strip scripts and inline event handlers, but you should only open packages you are willing to render in your browser.
 

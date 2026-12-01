@@ -22,7 +22,7 @@ const INFIX: Record<string, string> = {
   'qti-subtract': ' − ',
   'qti-product': ' × ',
   'qti-divide': ' ÷ ',
-  'qti-match': ' matches ',
+  'qti-match': ' = ',
   'qti-member': ' ∈ ',
   'qti-contains': ' contains ',
   'qti-string-match': ' ≈ ',
@@ -147,8 +147,17 @@ function render(el: Element, ctx: Ctx, depth: number): string {
 
   if (name in INFIX) {
     let op = INFIX[name];
+    // Comparisons read better with the variable first: `STORY = tempter`, not `tempter = STORY`.
+    if ((name === 'qti-match' || name === 'qti-equal') && kids.length === 2 && kids[0].localName === 'qti-base-value' && kids[1].localName !== 'qti-base-value') {
+      return wrap([kids[1], kids[0]].map(k => render(k, ctx, depth + 1)).join(op));
+    }
     if (name === 'qti-string-match' && attr(el, 'case-sensitive') === 'false') op = ' ≈ⁱ ';
     return wrap(kids.map(k => render(k, ctx, depth + 1)).join(op));
+  }
+
+  // not(isNull(X)) reads better as "X ≠ NULL".
+  if (name === 'qti-not' && kids.length === 1 && kids[0].localName === 'qti-is-null' && children(kids[0]).length === 1) {
+    return `${render(children(kids[0])[0], ctx, depth + 1)} ≠ NULL`;
   }
 
   if (name in FUNCTION) {

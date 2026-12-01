@@ -26,7 +26,14 @@ const EDGE_COLORS: Record<GraphEdgeKind, string> = {
   'uses-asset': '#94a3b8',
   score: '#2563eb',
   'outcome-dependency': '#1d4ed8',
-  'condition-dependency': '#c2410c'
+  'condition-dependency': '#c2410c',
+  transition: '#7c3aed',
+  shows: '#0f766e',
+  hides: '#94a3b8',
+  reveals: '#2563eb',
+  flow: '#2563eb',
+  'flow-condition': '#c2410c',
+  'correct-response': '#15803d'
 };
 
 const MINIMAP_COLORS: Partial<Record<GraphNodeKind, string>> = {
@@ -34,7 +41,10 @@ const MINIMAP_COLORS: Partial<Record<GraphNodeKind, string>> = {
   stimulus: '#ccfbf1',
   asset: '#e2e8f0',
   outcome: '#dbeafe',
-  terminal: '#0f172a'
+  terminal: '#0f172a',
+  state: '#ede9fe',
+  feedback: '#ccfbf1',
+  variable: '#dbeafe'
 };
 
 /** Centers a node with a comfortable zoom level (never more than 1.4×). */
@@ -47,7 +57,7 @@ export function zoomToNode(rf: ReturnType<typeof useReactFlow>, n: { absX: numbe
 }
 
 function nodeType(kind: GraphNodeKind): string {
-  return kind === 'test' || kind === 'testPart' || kind === 'section' || kind === 'group' ? 'container' : kind;
+  return kind === 'test' || kind === 'testPart' || kind === 'section' || kind === 'group' || kind === 'machine' ? 'container' : kind;
 }
 
 interface Props {
@@ -57,9 +67,11 @@ interface Props {
   onSelect: (s?: { type: 'node' | 'edge'; id: string }) => void;
   onDetailChange: (d: DetailLevel) => void;
   fitSignal: number;
+  /** Edge ids to emphasize (e.g. transitions taken in the last simulated attempt). */
+  activeEdges?: Set<string>;
 }
 
-export function Canvas({ graph, vertical, selected, onSelect, onDetailChange, fitSignal }: Props) {
+export function Canvas({ graph, vertical, selected, onSelect, onDetailChange, fitSignal, activeEdges }: Props) {
   const rf = useReactFlow();
   const [hovered, setHovered] = useState<string>();
   const lastDetail = useRef<DetailLevel>(undefined);
@@ -107,19 +119,20 @@ export function Canvas({ graph, vertical, selected, onSelect, onDetailChange, fi
     () =>
       graph.edges.filter(e => !e.flags.layoutOnly).map(e => {
         const color = e.flags.invalid ? '#dc2626' : EDGE_COLORS[e.kind];
-        const highlighted = !!connected?.has(e.id) || (selected?.type === 'edge' && selected.id === e.id);
+        const active = !!activeEdges?.has(e.id);
+        const highlighted = active || !!connected?.has(e.id) || (selected?.type === 'edge' && selected.id === e.id);
         return {
           id: e.id,
           source: e.source,
           target: e.target,
           type: 'routed',
-          data: { e, dimmed: !!connected && !connected.has(e.id) && !(selected?.type === 'edge' && selected.id === e.id), highlighted },
+          data: { e, dimmed: !active && !!connected && !connected.has(e.id) && !(selected?.type === 'edge' && selected.id === e.id), highlighted, active },
           markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
           selected: selected?.type === 'edge' && selected.id === e.id,
           zIndex: 1
         };
       }),
-    [graph.edges, connected, selected]
+    [graph.edges, connected, selected, activeEdges]
   );
 
   useEffect(() => {

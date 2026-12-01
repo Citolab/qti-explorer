@@ -4,25 +4,33 @@ import { readZip, toFileMap } from '../model/package/files';
 import { loadPackage } from '../model/parser/package';
 import { buildIndex, ancestors, type ModelIndex } from '../model/index';
 import { buildGraph } from '../model/graph/build';
-import type { ViewMode } from '../model/graph/types';
+import type { ItemViewMode, TestViewMode } from '../model/graph/types';
+import { analyzeItem, type ItemLogic } from '../model/item/logic';
+import { buildItemGraph } from '../model/item/graph';
 import { layoutGraph, type LayoutDirection, type PositionedGraph } from '../model/layout/elk';
 import type { AssessmentPackage, Diagnostic } from '../model/types';
 import { AssetResolver } from '../qti/assets';
 import { Canvas, zoomToNode } from '../canvas/Canvas';
-import { ExplorerContext, type DetailLevel } from '../canvas/context';
+import { ExplorerContext, type DetailLevel, type SimValues } from '../canvas/context';
+import { ItemPanel, fmt } from '../inspector/ItemPanel';
 import { Inspector } from '../inspector/Inspector';
 import { IssuesPanel } from './IssuesPanel';
 import { Legend } from './Legend';
-import { DEMOS, Welcome } from './Welcome';
+import { DEMOS, ITEM_DEMOS, Welcome } from './Welcome';
 import { IconBranch, IconDirection, IconDoc, IconError, IconFit, IconLayers, IconLayout, IconSigma, IconUpload, IconWarning } from '../canvas/icons';
 
 type Selection = { type: 'node' | 'edge'; id: string } | undefined;
 
-const MODES: { id: ViewMode; label: string; icon: React.ReactNode }[] = [
+const MODES: { id: TestViewMode; label: string; icon: React.ReactNode }[] = [
   { id: 'structure', label: 'Structure', icon: <IconLayers /> },
   { id: 'navigation', label: 'Navigation', icon: <IconBranch /> },
   { id: 'resources', label: 'Resources', icon: <IconDoc /> },
   { id: 'scoring', label: 'Scoring', icon: <IconSigma /> }
+];
+
+const ITEM_MODES: { id: ItemViewMode; label: string; icon: React.ReactNode }[] = [
+  { id: 'item-states', label: 'States & feedback', icon: <IconBranch /> },
+  { id: 'item-dataflow', label: 'Variables & data flow', icon: <IconSigma /> }
 ];
 
 async function readUpload(file: File): Promise<AssessmentPackage> {
@@ -57,7 +65,12 @@ async function fetchDemo(id: string): Promise<Uint8Array> {
 export function App() {
   const rf = useReactFlow();
   const [pkg, setPkg] = useState<AssessmentPackage>();
-  const [mode, setMode] = useState<ViewMode>('navigation');
+  const [mode, setMode] = useState<TestViewMode>('navigation');
+  // Item view: the package path of the item being explored, its view mode and simulation state.
+  const [itemPath, setItemPath] = useState<string>();
+  const [itemMode, setItemMode] = useState<ItemViewMode>('item-states');
+  const [itemTab, setItemTab] = useState<'simulate' | 'inspect'>('simulate');
+  const [sim, setSim] = useState<{ values?: SimValues; previous?: SimValues }>({});
   const [direction, setDirection] = useState<LayoutDirection>('RIGHT');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<Selection>();
@@ -80,6 +93,9 @@ export function App() {
 
   const openPackage = useCallback((p: AssessmentPackage) => {
     setPkg(p);
+    // A package with just one item and no test opens straight in the item view.
+    setItemPath(!p.tests.length && p.items.size === 1 ? [...p.items.keys()][0] : undefined);
+    setSim({});
     setCollapsed(new Set());
     setSelected(undefined);
     setError(undefined);
@@ -122,25 +138,62 @@ export function App() {
   // ?demo=<id> deep link.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('demo');
-    if (id && DEMOS.some(d => d.id === id)) void loadDemo(id);
-    const m = new URLSearchParams(window.location.search).get('mode') as ViewMode | null;
-    if (m && MODES.some(x => x.id === m)) setMode(m);
+    if (id && [...DEMOS, ...ITEM_DEMOS].some(d => d.id === id)) void loadDemo(id);
+    const m = new URLSearchParams(window.location.search).get('mode');
+    if (MODES.some(x => x.id === m)) setMode(m as TestViewMode);
+    if (ITEM_MODES.some(x => x.id === m)) setItemMode(m as ItemViewMode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const item = itemPath ? pkg?.items.get(itemPath) : undefined;
+  const logic: ItemLogic | undefined = useMemo(() => {
+    if (!item) return undefined;
+    try {
+      return analyzeItem(item);
+    } catch (e) {
+      setError(`Item analysis failed: ${(e as Error).message}`);
+      return undefined;
+    }
+  }, [item]);
+
+  const openItem = useCallback((path: string) => {
+    setItemPath(path);
+    setSelected(undefined);
+    setSim({});
+    setItemTab('simulate');
+    setFitSignal(s => s + 1);
+  }, []);
+  const closeItem = useCallback(() => {
+    setItemPath(undefined);
+    setSelected(undefined);
+    setSim({});
+    setFitSignal(s => s + 1);
+  }, []);
+  // The renderer reports variables several times per attempt; only a real change moves the
+  // "previous" snapshot, so the last transition taken stays highlighted.
+  const onSim = useCallback(
+    (values: SimValues | undefined) =>
+      setSim(prev => {
+        if (!values) return {};
+        if (prev.values && JSON.stringify(prev.values) === JSON.stringify(values)) return prev;
+        return { values, previous: prev.values };
+      }),
+    []
+  );
 
   // Graph generation + layout.
   useEffect(() => {
     if (!index) return;
     const run = ++layoutRun.current;
     setLayoutBusy(true);
-    const g = buildGraph(index, mode, { collapsed });
+    const g = logic ? buildItemGraph(logic, itemMode) : buildGraph(index, mode, { collapsed });
     layoutGraph(g, direction)
       .then(p => {
         if (run === layoutRun.current) setGraph(p);
       })
       .catch(e => setError(`Layout failed: ${(e as Error).message}`))
       .finally(() => run === layoutRun.current && setLayoutBusy(false));
-  }, [index, mode, collapsed, direction]);
+  }, [index, mode, collapsed, direction, logic, itemMode]);
 
   const toggleCollapsed = useCallback((id: string) => {
     setCollapsed(prev => {
@@ -183,15 +236,36 @@ export function App() {
 
   const detail: DetailLevel = detailOverride === 'auto' ? zoomDetail : detailOverride;
   const ctx = useMemo(
-    () => (index && assets ? { index, assets, detail, toggleCollapsed, selectedId: selected?.id, focusNode } : null),
-    [index, assets, detail, toggleCollapsed, selected, focusNode]
+    () =>
+      index && assets
+        ? { index, assets, detail, toggleCollapsed, selectedId: selected?.id, focusNode, openItem, itemLogic: logic, sim: logic ? sim.values : undefined }
+        : null,
+    [index, assets, detail, toggleCollapsed, selected, focusNode, openItem, logic, sim.values]
   );
+
+  // Transitions taken by the last simulated attempt are highlighted on the canvas.
+  const activeEdges = useMemo(() => {
+    const out = new Set<string>();
+    if (!logic || !graph || !sim.values || !sim.previous) return out;
+    for (const m of logic.machines) {
+      const before = fmt(sim.previous[m.variable]);
+      const after = fmt(sim.values[m.variable]);
+      if (before === after) continue;
+      const taken = m.transitions.filter(t => t.to === after && (t.from.includes(before) || t.from.includes('*'))).map(t => t.id);
+      graph.edges.forEach(e => {
+        if (e.kind === 'transition' && e.ref && taken.includes(e.ref) && (e.source === `state:${m.variable}:${before}` || e.source === `state:${m.variable}:*`)) out.add(e.id);
+      });
+    }
+    return out;
+  }, [logic, graph, sim]);
+
+  const diagnostics = useMemo(() => (pkg ? (logic ? [...pkg.diagnostics.filter(d => d.file === logic.item.file), ...logic.diagnostics] : pkg.diagnostics) : []), [pkg, logic]);
 
   const counts = useMemo(() => {
     const c = { error: 0, warning: 0, info: 0 };
-    pkg?.diagnostics.forEach(d => c[d.severity]++);
+    diagnostics.forEach(d => c[d.severity]++);
     return c;
-  }, [pkg]);
+  }, [diagnostics]);
 
   // Global drag & drop.
   useEffect(() => {
@@ -243,10 +317,44 @@ export function App() {
         {pkg && (
           <>
             <div className="qe-docname" title={pkg.name}>
-              <span className="qe-docname-title">{title}</span>
-              <span className="qe-docname-file">{pkg.name}</span>
+              {item ? (
+                <span className="qe-breadcrumb">
+                  {(pkg.tests.length > 0 || pkg.items.size > 1) && (
+                    <button className="qe-link" onClick={closeItem} data-testid="back-to-package">
+                      ← {title}
+                    </button>
+                  )}
+                  <span className="qe-docname-title" data-testid="item-title">
+                    {item.title ?? item.identifier}
+                  </span>
+                </span>
+              ) : (
+                <span className="qe-docname-title">{title}</span>
+              )}
+              <span className="qe-docname-file">{item ? item.file : pkg.name}</span>
             </div>
-            <nav className="qe-modes" role="tablist" aria-label="Visualization mode">
+            {item && (
+              <nav className="qe-modes" role="tablist" aria-label="Item view mode">
+                {ITEM_MODES.map(m => (
+                  <button
+                    key={m.id}
+                    role="tab"
+                    aria-selected={itemMode === m.id}
+                    className={`qe-mode ${itemMode === m.id ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setItemMode(m.id);
+                      setSelected(undefined);
+                      setFitSignal(s => s + 1);
+                    }}
+                    data-testid={`mode-${m.id}`}
+                  >
+                    {m.icon}
+                    {m.label}
+                  </button>
+                ))}
+              </nav>
+            )}
+            <nav className="qe-modes" role="tablist" aria-label="Visualization mode" hidden={!!item}>
               {MODES.map(m => (
                 <button
                   key={m.id}
@@ -303,9 +411,22 @@ export function App() {
         {!pkg && <Welcome onOpenFile={() => fileInput.current?.click()} onDemo={loadDemo} loading={loading} />}
         {pkg && ctx && (
           <div className="qe-workspace">
-            <div className="qe-canvas" data-testid="canvas" data-mode={mode} data-detail={detail}>
+            <div className="qe-canvas" data-testid="canvas" data-mode={item ? itemMode : mode} data-detail={detail}>
               <ExplorerContext.Provider value={ctx}>
-                {graph && <Canvas graph={graph} vertical={direction === 'DOWN'} selected={selected} onSelect={setSelected} onDetailChange={setZoomDetail} fitSignal={fitSignal} />}
+                {graph && (
+                  <Canvas
+                    graph={graph}
+                    vertical={direction === 'DOWN'}
+                    selected={selected}
+                    onSelect={s => {
+                      setSelected(s);
+                      if (item && s) setItemTab('inspect');
+                    }}
+                    onDetailChange={setZoomDetail}
+                    fitSignal={fitSignal}
+                    activeEdges={activeEdges}
+                  />
+                )}
               </ExplorerContext.Provider>
               <div className="qe-floating-toolbar" role="toolbar" aria-label="Canvas tools">
                 <button className="qe-tool" onClick={() => void rf.fitView({ padding: 0.08, duration: 300 })} title="Fit to view" aria-label="Fit to view" data-testid="fit-view">
@@ -326,15 +447,19 @@ export function App() {
                 >
                   <IconLayout />
                 </button>
+                {!item && (
+                  <>
+                    <span className="qe-tool-sep" />
+                    <button className="qe-tool-text" onClick={() => setCollapsed(new Set(allContainers))} data-testid="collapse-all">
+                      Collapse all
+                    </button>
+                    <button className="qe-tool-text" onClick={() => setCollapsed(new Set())} data-testid="expand-all">
+                      Expand all
+                    </button>
+                  </>
+                )}
                 <span className="qe-tool-sep" />
-                <button className="qe-tool-text" onClick={() => setCollapsed(new Set(allContainers))} data-testid="collapse-all">
-                  Collapse all
-                </button>
-                <button className="qe-tool-text" onClick={() => setCollapsed(new Set())} data-testid="expand-all">
-                  Expand all
-                </button>
-                <span className="qe-tool-sep" />
-                <label className="qe-detail-select">
+                <label className="qe-detail-select" hidden={!!item}>
                   <span>Detail</span>
                   <select value={detailOverride} onChange={e => setDetailOverride(e.target.value as DetailLevel | 'auto')} data-testid="detail-select">
                     <option value="auto">Auto ({zoomDetail})</option>
@@ -344,11 +469,27 @@ export function App() {
                   </select>
                 </label>
               </div>
-              <Legend mode={mode} />
+              <Legend mode={item ? itemMode : mode} />
               {layoutBusy && <div className="qe-busy">Laying out…</div>}
             </div>
-            {showInspector && graph ? (
-              <Inspector index={index!} graph={graph} assets={assets!} selected={selected} onSelect={s => (s?.type === 'node' ? focusNode(s.id) : setSelected(s))} onClose={() => setShowInspector(false)} />
+            {showInspector && graph && item && logic ? (
+              <ItemPanel
+                item={item}
+                pkg={pkg}
+                logic={logic}
+                graph={graph}
+                assets={assets!}
+                selected={selected}
+                onSelect={s => (s?.type === 'node' ? focusNode(s.id) : setSelected(s))}
+                tab={itemTab}
+                onTab={setItemTab}
+                onSim={onSim}
+                sim={sim.values}
+                onClose={() => setShowInspector(false)}
+              />
+            ) : showInspector && graph ? (
+              <Inspector
+                onOpenItem={openItem} index={index!} graph={graph} assets={assets!} selected={selected} onSelect={s => (s?.type === 'node' ? focusNode(s.id) : setSelected(s))} onClose={() => setShowInspector(false)} />
             ) : (
               <button className="qe-inspector-open" onClick={() => setShowInspector(true)}>
                 Inspector
@@ -358,7 +499,7 @@ export function App() {
         )}
         {pkg && showIssues && (
           <IssuesPanel
-            diagnostics={pkg.diagnostics}
+            diagnostics={diagnostics}
             canLocate={d => !!locate(d)}
             onPick={d => {
               const id = locate(d);

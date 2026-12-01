@@ -5,7 +5,9 @@
  * coordinates; rendering (`src/canvas`) maps the positioned graph onto React Flow nodes.
  */
 
-export type ViewMode = 'structure' | 'navigation' | 'resources' | 'scoring';
+export type TestViewMode = 'structure' | 'navigation' | 'resources' | 'scoring';
+export type ItemViewMode = 'item-states' | 'item-dataflow';
+export type ViewMode = TestViewMode | ItemViewMode;
 
 export type GraphNodeKind =
   | 'test'
@@ -16,7 +18,12 @@ export type GraphNodeKind =
   | 'asset'
   | 'outcome'
   | 'terminal'
-  | 'group';
+  | 'group'
+  // item-level views
+  | 'machine'
+  | 'state'
+  | 'feedback'
+  | 'variable';
 
 export type GraphEdgeKind =
   | 'sequential'
@@ -28,7 +35,15 @@ export type GraphEdgeKind =
   | 'uses-asset'
   | 'score'
   | 'outcome-dependency'
-  | 'condition-dependency';
+  | 'condition-dependency'
+  // item-level views
+  | 'transition'
+  | 'shows'
+  | 'hides'
+  | 'reveals'
+  | 'flow'
+  | 'flow-condition'
+  | 'correct-response';
 
 export interface GraphNode {
   id: string;
@@ -50,6 +65,9 @@ export interface GraphNode {
     shared?: boolean;
     nonlinear?: boolean;
     hidden?: boolean;
+    /** Item views: initial/default state, "any state" pseudo-state. */
+    initial?: boolean;
+    any?: boolean;
   };
   badges: string[];
   /** Number of descendants hidden by collapse. */
@@ -83,5 +101,8 @@ export const SIZES = {
   asset: { width: 200, height: 60 },
   outcome: { width: 210, height: 70 },
   terminal: { width: 132, height: 48 },
-  collapsed: { width: 300, height: 96 }
+  collapsed: { width: 300, height: 96 },
+  state: { width: 168, height: 56 },
+  feedback: { width: 280, height: 132 },
+  variable: { width: 220, height: 76 }
 } as const;

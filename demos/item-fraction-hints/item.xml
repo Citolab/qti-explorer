@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<qti-assessment-item xmlns="http://www.imsglobal.org/xsd/imsqtiasi_v3p0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.imsglobal.org/xsd/imsqtiasi_v3p0 https://purl.imsglobal.org/spec/qti/v3p0/schema/xsd/imsqti_asiv3p0_v1p0.xsd"
+  identifier="fraction-workshop" title="Fraction Workshop with Hints" adaptive="true" time-dependent="false" xml:lang="en">
+  <qti-response-declaration identifier="NUM" cardinality="single" base-type="integer"/>
+  <qti-response-declaration identifier="DEN" cardinality="single" base-type="integer"/>
+  <qti-response-declaration identifier="HINT" cardinality="single" base-type="boolean"/>
+  <qti-outcome-declaration identifier="STAGE" cardinality="single" base-type="identifier">
+    <qti-default-value><qti-value>working</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="HINTS" cardinality="single" base-type="integer">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="CHECK" cardinality="single" base-type="identifier"/>
+  <qti-outcome-declaration identifier="SCORE" cardinality="single" base-type="float" normal-maximum="3">
+    <qti-default-value><qti-value>0</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-outcome-declaration identifier="MAXSCORE" cardinality="single" base-type="float">
+    <qti-default-value><qti-value>3</qti-value></qti-default-value>
+  </qti-outcome-declaration>
+  <qti-template-declaration identifier="D" cardinality="single" base-type="integer" math-variable="true" param-variable="true"/>
+  <qti-template-declaration identifier="A" cardinality="single" base-type="integer" math-variable="true" param-variable="true"/>
+  <qti-template-declaration identifier="B" cardinality="single" base-type="integer" math-variable="true" param-variable="true"/>
+  <qti-template-declaration identifier="SUM" cardinality="single" base-type="integer" math-variable="true" param-variable="true"/>
+  <qti-template-processing>
+    <qti-set-template-value identifier="D"><qti-random-integer min="5" max="9"/></qti-set-template-value>
+    <qti-set-template-value identifier="A"><qti-random-integer min="1" max="4"/></qti-set-template-value>
+    <qti-set-template-value identifier="B"><qti-random-integer min="1" max="4"/></qti-set-template-value>
+    <!-- Together they must not eat the whole pizza. -->
+    <qti-template-constraint><qti-lt><qti-sum><qti-variable identifier="A"/><qti-variable identifier="B"/></qti-sum><qti-variable identifier="D"/></qti-lt></qti-template-constraint>
+    <qti-set-template-value identifier="SUM"><qti-sum><qti-variable identifier="A"/><qti-variable identifier="B"/></qti-sum></qti-set-template-value>
+    <qti-set-correct-response identifier="NUM"><qti-variable identifier="SUM"/></qti-set-correct-response>
+    <qti-set-correct-response identifier="DEN"><qti-variable identifier="D"/></qti-set-correct-response>
+  </qti-template-processing>
+  <qti-item-body>
+    <p><img src="images/pizza.svg" alt="A pizza cut into equal slices" width="160" height="160"/></p>
+    <p>Lena ate <qti-printed-variable identifier="A"/>/<qti-printed-variable identifier="D"/> of a pizza and Sam ate <qti-printed-variable identifier="B"/>/<qti-printed-variable identifier="D"/> of the same pizza.</p>
+    <p>Which fraction of the pizza did they eat together?
+      <qti-text-entry-interaction response-identifier="NUM" expected-length="2"/> /
+      <qti-text-entry-interaction response-identifier="DEN" expected-length="2"/>
+      <qti-feedback-inline outcome-identifier="CHECK" show-hide="show" identifier="wrong"> ✗ Not yet — check the numerator and the denominator.</qti-feedback-inline>
+    </p>
+    <qti-end-attempt-interaction response-identifier="HINT" title="Give me a hint"/>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="hint1">
+      <qti-content-body><p>💡 <strong>Hint 1:</strong> all slices are the same size, so the denominator stays <qti-printed-variable identifier="D"/>.</p></qti-content-body>
+    </qti-feedback-block>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="hint2">
+      <qti-content-body><p>💡 <strong>Hint 2:</strong> add the numerators: <qti-printed-variable identifier="A"/> + <qti-printed-variable identifier="B"/>.</p></qti-content-body>
+    </qti-feedback-block>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="revealed">
+      <qti-content-body><p>The answer is <qti-printed-variable identifier="SUM"/>/<qti-printed-variable identifier="D"/>. Study it — this attempt scores no points.</p></qti-content-body>
+    </qti-feedback-block>
+    <qti-feedback-block outcome-identifier="STAGE" show-hide="show" identifier="solved">
+      <qti-content-body><p>✅ Correct! <qti-printed-variable identifier="A"/>/<qti-printed-variable identifier="D"/> + <qti-printed-variable identifier="B"/>/<qti-printed-variable identifier="D"/> = <qti-printed-variable identifier="SUM"/>/<qti-printed-variable identifier="D"/>. Hints used: <qti-printed-variable identifier="HINTS"/>.</p></qti-content-body>
+    </qti-feedback-block>
+  </qti-item-body>
+  <qti-response-processing>
+    <qti-response-condition>
+      <qti-response-if>
+        <!-- The candidate pressed "Give me a hint" (end-attempt interaction). -->
+        <qti-match><qti-variable identifier="HINT"/><qti-base-value base-type="boolean">true</qti-base-value></qti-match>
+        <qti-set-outcome-value identifier="HINTS"><qti-sum><qti-variable identifier="HINTS"/><qti-base-value base-type="integer">1</qti-base-value></qti-sum></qti-set-outcome-value>
+        <qti-response-condition>
+          <qti-response-if>
+            <qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">working</qti-base-value></qti-match>
+            <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">hint1</qti-base-value></qti-set-outcome-value>
+          </qti-response-if>
+          <qti-response-else-if>
+            <qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">hint1</qti-base-value></qti-match>
+            <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">hint2</qti-base-value></qti-set-outcome-value>
+          </qti-response-else-if>
+          <qti-response-else-if>
+            <qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">hint2</qti-base-value></qti-match>
+            <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">revealed</qti-base-value></qti-set-outcome-value>
+            <qti-set-outcome-value identifier="SCORE"><qti-base-value base-type="float">0</qti-base-value></qti-set-outcome-value>
+            <qti-set-outcome-value identifier="completionStatus"><qti-base-value base-type="identifier">completed</qti-base-value></qti-set-outcome-value>
+          </qti-response-else-if>
+        </qti-response-condition>
+      </qti-response-if>
+      <qti-response-else-if>
+        <!-- A correct answer while still working: score depends on hints used. -->
+        <qti-and>
+          <qti-or><qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">working</qti-base-value></qti-match><qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">hint1</qti-base-value></qti-match><qti-match><qti-variable identifier="STAGE"/><qti-base-value base-type="identifier">hint2</qti-base-value></qti-match></qti-or>
+          <qti-match><qti-variable identifier="NUM"/><qti-correct identifier="NUM"/></qti-match>
+          <qti-match><qti-variable identifier="DEN"/><qti-correct identifier="DEN"/></qti-match>
+        </qti-and>
+        <qti-set-outcome-value identifier="STAGE"><qti-base-value base-type="identifier">solved</qti-base-value></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="SCORE"><qti-integer-to-float><qti-subtract><qti-base-value base-type="integer">3</qti-base-value><qti-variable identifier="HINTS"/></qti-subtract></qti-integer-to-float></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="CHECK"><qti-null/></qti-set-outcome-value>
+        <qti-set-outcome-value identifier="completionStatus"><qti-base-value base-type="identifier">completed</qti-base-value></qti-set-outcome-value>
+      </qti-response-else-if>
+      <qti-response-else>
+        <qti-set-outcome-value identifier="CHECK"><qti-base-value base-type="identifier">wrong</qti-base-value></qti-set-outcome-value>
+      </qti-response-else>
+    </qti-response-condition>
+  </qti-response-processing>
+</qti-assessment-item>

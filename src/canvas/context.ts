@@ -1,6 +1,10 @@
 import { createContext, useContext } from 'react';
 import type { ModelIndex } from '../model/index';
 import type { AssetResolver } from '../qti/assets';
+import type { ItemLogic } from '../model/item/logic';
+
+/** Live variable values of a simulated item (from the rendered qti-assessment-item). */
+export type SimValues = Record<string, string | string[] | null>;
 
 /**
  * Semantic zoom levels. Node geometry never changes with zoom (so the layout stays stable);
@@ -26,6 +30,11 @@ export interface ExplorerContextValue {
   toggleCollapsed: (id: string) => void;
   selectedId?: string;
   focusNode: (id: string) => void;
+  /** Item views only. */
+  itemLogic?: ItemLogic;
+  /** Opens the item-level view for an item file. */
+  openItem?: (path: string) => void;
+  sim?: SimValues;
 }
 
 export const ExplorerContext = createContext<ExplorerContextValue | null>(null);

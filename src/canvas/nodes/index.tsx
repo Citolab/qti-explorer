@@ -4,6 +4,7 @@ import type { PositionedNode } from '../../model/layout/elk';
 import type { AssessmentItem } from '../../model/types';
 import { QtiPreview } from '../../qti/QtiPreview';
 import { useExplorer } from '../context';
+import { isShown } from '../../model/item/logic';
 import {
   IconBranch,
   IconChevron,
@@ -182,7 +183,7 @@ export const ContainerNode = memo(function ContainerNode({ data, selected }: Nod
   // Counter-scale the header when zoomed out so section names stay readable (max 1.9×,
   // which still fits in the container's top padding).
   const hs = Math.min(1.9, Math.max(1, 0.75 / zoom));
-  const kindLabel = { test: 'Assessment test', testPart: 'Test part', section: f.pool ? 'Randomized pool' : 'Section', group: 'Group' }[g.kind as string] ?? g.kind;
+  const kindLabel = { test: 'Assessment test', testPart: 'Test part', section: f.pool ? 'Randomized pool' : 'Section', group: 'Group', machine: g.id.startsWith('machine:') ? 'Variable' : 'Group' }[g.kind as string] ?? g.kind;
   return (
     <div
       className={`qe-node qe-container kind-${g.kind} ${f.pool ? 'is-pool' : ''} ${f.nonlinear ? 'is-nonlinear' : ''} ${f.hidden ? 'is-invisible' : ''} ${f.unreachable ? 'is-unreachable' : ''} ${f.collapsed ? 'is-collapsed' : ''} ${selected ? 'is-selected' : ''}`}
@@ -307,7 +308,96 @@ function formatBytes(n: number) {
   return n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} kB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Item-level views
+// ---------------------------------------------------------------------------------------------
+
+function formatValue(v: string | string[] | null | undefined): string {
+  if (v === undefined) return '—';
+  if (v === null || v === '' || (Array.isArray(v) && !v.length)) return 'NULL';
+  return Array.isArray(v) ? `[${v.join(', ')}]` : v;
+}
+
+export const StateNodeView = memo(function StateNodeView({ data, selected }: NodeProps<FlowNode>) {
+  const { g, vertical } = data;
+  const { sim } = useExplorer();
+  const [, variable, ...rest] = g.ref.split(':');
+  const value = rest.join(':');
+  const current = sim ? sim[variable] : undefined;
+  const active = !!sim && !g.flags.any && formatValue(current) === value;
+  return (
+    <div
+      className={`qe-node qe-state ${g.flags.initial ? 'is-initial' : ''} ${g.flags.any ? 'is-any' : ''} ${active ? 'is-active' : ''} ${selected ? 'is-selected' : ''}`}
+      data-testid="state-node"
+      data-state={`${variable}=${value}`}
+      data-active={active || undefined}
+      style={{ width: g.width, height: g.height }}
+    >
+      <Handles vertical={vertical} />
+      {g.flags.initial && <span className="qe-state-initial" title="Initial value" />}
+      <span className="qe-state-label">{g.label}</span>
+      {g.flags.initial && <span className="qe-state-sub">initial</span>}
+    </div>
+  );
+});
+
+export const FeedbackNodeView = memo(function FeedbackNodeView({ data, selected }: NodeProps<FlowNode>) {
+  const { g, vertical } = data;
+  const { itemLogic, sim } = useExplorer();
+  const fb = itemLogic?.feedback.find(f => f.id === g.ref);
+  const tpl = itemLogic?.templateElements.find(t => t.id === g.ref);
+  const el = fb ?? tpl;
+  const key = fb?.outcomeIdentifier ?? tpl?.templateIdentifier ?? '';
+  const visible = !!sim && !!el && isShown(el, sim[key]);
+  return (
+    <div
+      className={`qe-node qe-feedback kind-${fb?.kind ?? tpl?.kind} ${visible ? 'is-visible' : ''} ${sim && !visible ? 'is-hidden-now' : ''} ${selected ? 'is-selected' : ''}`}
+      data-testid="feedback-node"
+      data-feedback={el ? `${key}=${el.identifier}` : undefined}
+      data-visible={visible || undefined}
+      style={{ width: g.width, height: g.height }}
+    >
+      <Handles vertical={vertical} />
+      <header>
+        <span className="qe-kind-chip tone-feedback">{fb ? `${fb.kind} feedback` : tpl?.kind}</span>
+        <code>{el?.identifier}</code>
+        {visible && <span className="qe-visible-pill">visible</span>}
+      </header>
+      <p className="qe-feedback-text">{el?.text || '(empty)'}</p>
+      <footer>
+        <span className="qe-path">{g.sublabel}</span>
+        {g.badges.length > 0 && <Badges list={g.badges} max={2} />}
+      </footer>
+    </div>
+  );
+});
+
+export const VariableNodeView = memo(function VariableNodeView({ data, selected }: NodeProps<FlowNode>) {
+  const { g, vertical } = data;
+  const { sim } = useExplorer();
+  const id = g.ref.replace(/^var:/, '');
+  const value = sim ? sim[id] : undefined;
+  return (
+    <div className={`qe-node qe-variable ${g.flags.error ? 'is-error' : ''} ${selected ? 'is-selected' : ''}`} data-testid="variable-node" data-variable={id} style={{ width: g.width, height: g.height }}>
+      <Handles vertical={vertical} />
+      <div className="qe-variable-top">
+        <span className="qe-variable-name">{g.label}</span>
+        {sim && (
+          <span className="qe-variable-value" data-testid="variable-value" title={formatValue(value)}>
+            {formatValue(value)}
+          </span>
+        )}
+      </div>
+      <div className="qe-variable-meta">{g.sublabel}</div>
+      {g.badges.length > 0 && <Badges list={g.badges} max={3} />}
+    </div>
+  );
+});
+
 export const nodeTypes = {
+  state: StateNodeView,
+  feedback: FeedbackNodeView,
+  variable: VariableNodeView,
   item: ItemNode,
   container: ContainerNode,
   stimulus: StimulusNode,

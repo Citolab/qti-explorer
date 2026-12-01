@@ -3,7 +3,7 @@ import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, useViewport, type Edge,
 import type { PositionedEdge, Point } from '../../model/layout/elk';
 import { edgeLabelText } from '../../model/layout/elk';
 
-export type RoutedEdgeData = { e: PositionedEdge; dimmed: boolean; highlighted: boolean };
+export type RoutedEdgeData = { e: PositionedEdge; dimmed: boolean; highlighted: boolean; active?: boolean };
 export type FlowEdge = Edge<RoutedEdgeData>;
 
 /** Orthogonal polyline through ELK's bend points with rounded corners. */
@@ -30,7 +30,8 @@ export const RoutedEdge = memo(function RoutedEdge(props: EdgeProps<FlowEdge>) {
   const e = data!.e;
   // Labels keep a readable on-screen size when zoomed out (like frame labels in Figma).
   const { zoom } = useViewport();
-  const labelScale = Math.min(1.8, Math.max(1, 0.85 / zoom));
+  // Only when far out: ELK reserved label space at 1×, so enlarging earlier would overlap nodes.
+  const labelScale = Math.min(1.8, Math.max(1, 0.5 / zoom));
   let path: string;
   let labelX: number;
   let labelY: number;
@@ -48,10 +49,11 @@ export const RoutedEdge = memo(function RoutedEdge(props: EdgeProps<FlowEdge>) {
     e.flags.inactive ? 'is-inactive' : '',
     e.flags.invalid ? 'is-invalid' : '',
     data!.dimmed ? 'is-dimmed' : '',
-    data!.highlighted || selected ? 'is-highlighted' : ''
+    data!.highlighted || selected ? 'is-highlighted' : '',
+    data!.active ? 'is-active' : ''
   ].join(' ');
   const label = e.label ? edgeLabelText(e.label) : undefined;
-  const showLabel = label && e.kind !== 'free' && e.kind !== 'part' && e.kind !== 'uses-asset' && e.kind !== 'uses-stimulus' && e.kind !== 'score' && e.kind !== 'outcome-dependency';
+  const showLabel = label && !['free', 'part', 'uses-asset', 'uses-stimulus', 'score', 'outcome-dependency', 'flow', 'flow-condition'].includes(e.kind);
   return (
     <>
       <BaseEdge id={props.id} path={path} className={cls} markerEnd={markerEnd} interactionWidth={14} />

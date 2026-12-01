@@ -53,8 +53,9 @@ export function estimateLabelSize(text: string) {
   return { width: Math.min(260, Math.round(text.length * 6.4) + 20), height: 24 };
 }
 
+const UNLABELLED = new Set(['free', 'part', 'uses-stimulus', 'uses-asset', 'score', 'outcome-dependency', 'flow', 'flow-condition']);
 function isLabelled(e: GraphEdge) {
-  return !!e.label && !e.flags.layoutOnly && (e.kind === 'branch' || e.kind === 'skip' || e.kind === 'condition-dependency' || e.kind === 'sequential');
+  return !!e.label && !e.flags.layoutOnly && !UNLABELLED.has(e.kind);
 }
 
 export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirection = 'RIGHT'): Promise<PositionedGraph> {

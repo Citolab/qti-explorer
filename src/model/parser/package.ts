@@ -150,9 +150,9 @@ export function loadPackage(name: string, files: Map<string, PackageFile>): Asse
   if (!testPaths.length) {
     diagnostics.push({
       code: 'package.no-test',
-      severity: items.size ? 'warning' : 'error',
+      severity: items.size ? 'info' : 'error',
       message: items.size
-        ? 'The package contains no qti-assessment-test. Items are shown without test structure.'
+        ? 'The package contains no qti-assessment-test. Items are shown without test structure; use the item logic view to explore them.'
         : 'The package contains no QTI 3 assessment test or items.'
     });
   }
