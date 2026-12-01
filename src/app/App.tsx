@@ -37,6 +37,23 @@ async function readUpload(file: File): Promise<AssessmentPackage> {
   return loadPackage(file.name, files);
 }
 
+/**
+ * Demo packages are served as `.zip`. Hosts that cannot serve archives get a base64 text copy
+ * (`.zip.b64.txt`, written by scripts/build-demos.mjs) as a fallback.
+ */
+async function fetchDemo(id: string): Promise<Uint8Array> {
+  const base = `${import.meta.env.BASE_URL}demos/${id}.zip`;
+  const res = await fetch(base).catch(() => undefined);
+  if (res?.ok) {
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // A ZIP starts with "PK"; anything else (e.g. an HTML fallback page) is not the archive.
+    if (bytes[0] === 0x50 && bytes[1] === 0x4b) return bytes;
+  }
+  const txt = await fetch(`${base}.b64.txt`);
+  if (!txt.ok) throw new Error(`Could not load demo ${id} (HTTP ${res?.status ?? txt.status}).`);
+  return Uint8Array.from(atob((await txt.text()).trim()), c => c.charCodeAt(0));
+}
+
 export function App() {
   const rf = useReactFlow();
   const [pkg, setPkg] = useState<AssessmentPackage>();
@@ -88,9 +105,7 @@ export function App() {
     async (id: string) => {
       setLoading(true);
       try {
-        const res = await fetch(`${import.meta.env.BASE_URL}demos/${id}.zip`);
-        if (!res.ok) throw new Error(`Could not load demo ${id} (HTTP ${res.status}).`);
-        const bytes = new Uint8Array(await res.arrayBuffer());
+        const bytes = await fetchDemo(id);
         openPackage(loadPackage(`${id}.zip`, readZip(bytes)));
         const url = new URL(window.location.href);
         url.searchParams.set('demo', id);

@@ -25,6 +25,9 @@ for (const name of readdirSync(demos)) {
     // Fixed mtime keeps the archives reproducible.
     entries[relative(dir, file).split('\\').join('/')] = [new Uint8Array(readFileSync(file)), { mtime: new Date('2026-01-01T00:00:00Z') }];
   }
-  writeFileSync(join(out, `${name}.zip`), zipSync(entries, { level: 9 }));
+  const zip = zipSync(entries, { level: 9 });
+  writeFileSync(join(out, `${name}.zip`), zip);
+  // Base64 copy for hosts that cannot serve .zip files (the app falls back to it).
+  writeFileSync(join(out, `${name}.zip.b64.txt`), Buffer.from(zip).toString('base64'));
   console.log(`public/demos/${name}.zip (${Object.keys(entries).length} files)`);
 }
