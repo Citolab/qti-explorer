@@ -58,7 +58,14 @@ function isLabelled(e: GraphEdge) {
   return !!e.label && !e.flags.layoutOnly && !UNLABELLED.has(e.kind);
 }
 
-export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirection = 'RIGHT'): Promise<PositionedGraph> {
+export interface LayoutOptions {
+  /** Space between layers (columns when laid out left to right). */
+  layerSpacing?: number;
+  /** Space between nodes in the same layer. */
+  nodeSpacing?: number;
+}
+
+export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirection = 'RIGHT', options: LayoutOptions = {}): Promise<PositionedGraph> {
   const childrenOf = new Map<string | undefined, GraphNode[]>();
   const hasChildren = new Set<string>();
   for (const n of graph.nodes) {
@@ -111,8 +118,8 @@ export async function layoutGraph(graph: AssessmentGraph, direction: LayoutDirec
       'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
       'elk.layered.crossingMinimization.forceNodeModelOrder': 'false',
       'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
-      'elk.layered.spacing.nodeNodeBetweenLayers': '72',
-      'elk.spacing.nodeNode': '40',
+      'elk.layered.spacing.nodeNodeBetweenLayers': String(options.layerSpacing ?? 72),
+      'elk.spacing.nodeNode': String(options.nodeSpacing ?? 40),
       'elk.spacing.edgeNode': '24',
       'elk.spacing.edgeEdge': '14',
       'elk.layered.spacing.edgeNodeBetweenLayers': '24',

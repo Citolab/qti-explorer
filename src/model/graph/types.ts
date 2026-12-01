@@ -6,7 +6,7 @@
  */
 
 export type TestViewMode = 'structure' | 'navigation' | 'resources' | 'scoring';
-export type ItemViewMode = 'item-states' | 'item-dataflow';
+export type ItemViewMode = 'item-states' | 'item-dataflow' | 'item-storyboard';
 export type ViewMode = TestViewMode | ItemViewMode;
 
 export type GraphNodeKind =

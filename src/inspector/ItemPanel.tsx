@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import type { AssessmentItem, AssessmentPackage, Diagnostic } from '../model/types';
 import type { Assignment, ItemLogic, StateTransition } from '../model/item/logic';
+import type { Storyboard } from '../model/item/storyboard';
 import { isShown } from '../model/item/logic';
 import type { PositionedGraph } from '../model/layout/elk';
 import type { AssetResolver } from '../qti/assets';
@@ -24,6 +25,8 @@ interface Props {
   onSim: (values: SimValues | undefined) => void;
   sim?: SimValues;
   onClose: () => void;
+  /** Set in the storyboard tab. */
+  storyboard?: Storyboard;
 }
 
 export function fmt(v: string | string[] | null | undefined): string {
@@ -268,7 +271,106 @@ function Diags({ list }: { list: Diagnostic[] }) {
   );
 }
 
-function ItemInspector({ item, pkg, logic, graph, selected, onSelect }: Props) {
+function StoryboardDetails({ storyboard, logic, selected, onSelect }: { storyboard: Storyboard; logic: ItemLogic; selected: NonNullable<Selection>; onSelect: Props['onSelect'] }) {
+  const frame = storyboard.frames.find(f => f.id === selected.id);
+  const arrow = storyboard.arrows.find(a => a.id === selected.id);
+  const name = (fid: string) => storyboard.frames.find(f => f.id === fid)?.title ?? fid;
+  const fb = (id: string) => logic.feedback.find(f => f.id === id);
+  if (frame) {
+    const incoming = storyboard.arrows.filter(a => a.to === frame.id);
+    const outgoing = storyboard.arrows.filter(a => a.from === frame.id);
+    return (
+      <div data-testid="sb-inspector-frame">
+        <div className="qe-insp-kind">Storyboard frame {frame.index + 1}</div>
+        <h3 className="qe-insp-title">{frame.title}</h3>
+        {storyboard.primary && (
+          <p className="qe-muted">
+            The candidate is here while <code>{`${storyboard.primary} = ${frame.state}`}</code>.
+          </p>
+        )}
+        <Section title={`What the candidate sees (${frame.visible.length + frame.modals.length})`}>
+          <ul className="qe-list">
+            {frame.visible.map(id => (
+              <li key={id}>
+                {frame.added.includes(id) && <span className="qe-tag kind-transition">new</span>} {frame.progressive.includes(id) && <span className="qe-tag">per answer</span>} {fb(id)?.text}
+              </li>
+            ))}
+            {frame.modals.map(id => (
+              <li key={id}>
+                <span className="qe-tag">pops up</span> {fb(id)?.text}
+              </li>
+            ))}
+            {!frame.visible.length && !frame.modals.length && <li className="qe-muted">Only the item body and its interactions.</li>}
+          </ul>
+          <p className="qe-muted">Interactions: {frame.interactions.join(', ') || '—'}</p>
+        </Section>
+        <Section title={`Arrives from (${incoming.length})`}>
+          {incoming.map(a => (
+            <div key={a.id} className="qe-transition">
+              <button className="qe-link" onClick={() => onSelect({ type: 'edge', id: a.id })}>
+                {name(a.from)} →
+              </button>
+              <div>{a.label}</div>
+            </div>
+          ))}
+          {!incoming.length && <p className="qe-muted">The first moment of the item.</p>}
+        </Section>
+        <Section title={`Leads to (${outgoing.length})`}>
+          {outgoing.map(a => (
+            <div key={a.id} className="qe-transition">
+              <button className="qe-link" onClick={() => onSelect({ type: 'edge', id: a.id })}>
+                → {name(a.to)}
+              </button>
+              <div>{a.label}</div>
+            </div>
+          ))}
+          {frame.loops.map((l, i) => (
+            <div key={i} className="qe-transition">
+              ↺ stays here: {l}
+            </div>
+          ))}
+          {!outgoing.length && !frame.loops.length && <p className="qe-muted">An end of the story.</p>}
+        </Section>
+        {frame.followUps.length > 0 && (
+          <Section title={`Reactions in this moment (${frame.followUps.length})`}>
+            {frame.followUps.map(f => (
+              <div key={f.id} className="qe-transition">
+                <div>{f.label}</div>
+                <div className="qe-muted">
+                  sets <code>{`${f.variable} = ${f.value}`}</code>
+                  {f.feedback.length ? ` → ${f.feedback.map(id => fb(id)?.text).join(' / ')}` : ''}
+                </div>
+              </div>
+            ))}
+          </Section>
+        )}
+      </div>
+    );
+  }
+  if (arrow) {
+    const t = logic.machines.flatMap(m => m.transitions).find(x => x.id === arrow.transition);
+    return (
+      <div data-testid="sb-inspector-arrow">
+        <div className="qe-insp-kind">Storyboard arrow</div>
+        <h3 className="qe-insp-title">
+          {name(arrow.from)} → {name(arrow.to)}
+        </h3>
+        <p>{arrow.label}</p>
+        {arrow.fromAny && <p className="qe-muted">This rule applies in any state; it is drawn from the start frame.</p>}
+        {t && <TransitionView t={t} />}
+      </div>
+    );
+  }
+  return (
+    <div>
+      <div className="qe-insp-kind">Sketch element</div>
+      <p className="qe-muted">Sketched on the board. It is not part of the item and is only kept in this browser.</p>
+    </div>
+  );
+}
+
+function ItemInspector({ item, pkg, logic, graph, selected, onSelect, storyboard }: Props) {
+  if (storyboard && selected) return <StoryboardDetails storyboard={storyboard} logic={logic} selected={selected} onSelect={onSelect} />;
   const node = selected?.type === 'node' ? graph.nodes.find(n => n.id === selected.id) : undefined;
   const edge = selected?.type === 'edge' ? graph.edges.find(e => e.id === selected.id) : undefined;
   const transitions = logic.machines.flatMap(m => m.transitions);

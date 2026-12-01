@@ -256,3 +256,56 @@ test('opens the item view from a test and returns', async ({ page }) => {
   await page.getByTestId('back-to-package').click();
   await expect(page.getByTestId('item-node')).toHaveCount(14);
 });
+
+// ---------------------------------------------------------------------------------------------
+// Storyboard
+// ---------------------------------------------------------------------------------------------
+
+test('storyboard shows the moments of an adaptive item as rendered frames', async ({ page }) => {
+  await page.goto('./?demo=item-detective-adaptive');
+  await page.getByTestId('mode-item-storyboard').click();
+  const frames = page.getByTestId('sb-frame');
+  await expect(frames).toHaveCount(5);
+  await expect(frames.first()).toContainText('Briefing');
+  // Frames render the real item, with the content of that moment.
+  const accuse = page.locator('[data-testid=sb-frame][data-state=accuse]');
+  await expect(accuse.locator('qti-choice-interaction[response-identifier=ACCUSE]')).toHaveCount(1);
+  await expect(page.locator('[data-testid=sb-frame][data-state=briefing] qti-choice-interaction[response-identifier=ACCUSE]')).toHaveCount(0);
+  await expect(page.locator('[data-testid=sb-frame][data-state=solved]')).toContainText('pops up');
+  await expect(page.getByTestId('sb-label').filter({ hasText: 'is correct (“Tom”)' })).toHaveCount(1);
+  // The simulator's current state is marked on the board.
+  await expect(page.locator('[data-testid=sb-frame][data-state=briefing]')).toContainText('candidate is here');
+});
+
+test('storyboard sketching: add, edit, persist and reset', async ({ page }) => {
+  await page.goto('./?demo=item-fraction-hints&mode=item-storyboard');
+  await expect(page.getByTestId('sb-frame')).toHaveCount(5);
+  await page.getByTestId('sb-add-note').click();
+  await page.getByTestId('sb-note').locator('textarea').fill('Should hint 2 show a picture?');
+  await page.getByTestId('sb-add-hint').click();
+  await expect(page.getByTestId('sb-sketch')).toHaveCount(1);
+  // Rewrite a generated arrow label in plain language.
+  const label = page.getByTestId('sb-label').filter({ hasText: 'presses “Give me a hint”' }).first();
+  await label.dblclick();
+  await page.locator('.qe-sb-label-input').fill('Candidate asks for help');
+  await page.locator('.qe-sb-label-input').press('Enter');
+  await expect(page.getByTestId('sb-label').filter({ hasText: 'Candidate asks for help' })).toHaveCount(1);
+  // The sketch survives a reload, and the item itself is unchanged.
+  await page.reload();
+  await expect(page.getByTestId('sb-note').locator('textarea')).toHaveValue('Should hint 2 show a picture?');
+  await expect(page.getByTestId('sb-sketch')).toHaveCount(1);
+  await expect(page.getByTestId('sb-label').filter({ hasText: 'Candidate asks for help' })).toHaveCount(1);
+  page.once('dialog', d => d.accept());
+  await page.getByTestId('sb-reset').click();
+  await expect(page.getByTestId('sb-note')).toHaveCount(0);
+  await expect(page.getByTestId('sb-label').filter({ hasText: 'presses “Give me a hint”' })).toHaveCount(3);
+});
+
+test('storyboard frames can be inspected', async ({ page }) => {
+  await page.goto('./?demo=item-train-template&mode=item-storyboard');
+  await page.locator('[data-testid=sb-frame][data-state=multiplied]').click();
+  const insp = page.getByTestId('sb-inspector-frame');
+  await expect(insp).toContainText('Multiplied');
+  await expect(insp).toContainText('equals DIST × TIME');
+  await expect(insp).toContainText('pops up');
+});

@@ -73,6 +73,14 @@ export interface InteractionInfo {
   choices: string[];
   /** Ids of feedback/template elements that must be visible for this interaction to show. */
   insideOf: string[];
+  /** Plain-text prompt (qti-prompt), if any. */
+  prompt?: string;
+  /** Question text around the interaction when there is no prompt (e.g. text before a text entry). */
+  context?: string;
+  /** Plain-text label per choice identifier (feedback and images excluded). */
+  choiceLabels: Record<string, string>;
+  /** `title` attribute (e.g. the button text of an end-attempt interaction). */
+  title?: string;
 }
 
 export interface StateNode {
@@ -92,6 +100,10 @@ export interface StateTransition {
   guard: string;
   /** True when the target value comes from another variable (e.g. FEEDBACK ← RESPONSE). */
   viaVariable?: string;
+  /** Guard conditions as elements (excluding the source-state test), for plain-language rendering. */
+  guardElements: Element[];
+  /** The innermost branch is an else-branch. */
+  otherwise: boolean;
 }
 
 export interface StateMachine {
@@ -314,12 +326,25 @@ export function analyzeItem(item: AssessmentItem): ItemLogic {
         p = p.parentElement;
       }
       const choices: string[] = [];
-      for (const c of CHOICES) descendants(el, c).forEach(ch => ch.closest('[response-identifier]') === el && choices.push(attr(ch, 'identifier') ?? '?'));
+      const choiceLabels: Record<string, string> = {};
+      for (const c of CHOICES)
+        descendants(el, c).forEach(ch => {
+          if (ch.closest('[response-identifier]') !== el) return;
+          const id = attr(ch, 'identifier') ?? '?';
+          choices.push(id);
+          const clone = ch.cloneNode(true) as Element;
+          descendants(clone, 'qti-feedback-inline').forEach(f => f.parentNode?.removeChild(f));
+          choiceLabels[id] = textOf(clone, 80) || descendants(ch, 'img').map(i => attr(i, 'alt')).find(Boolean) || id;
+        });
       return {
         responseIdentifier: attr(el, 'response-identifier')!,
         type: el.localName.replace(/^qti-/, '').replace(/-interaction$/, ''),
         choices,
-        insideOf
+        insideOf,
+        prompt: textOf(child(el, 'qti-prompt'), 140) || undefined,
+        context: contextOf(el),
+        choiceLabels,
+        title: attr(el, 'title')
       };
     });
 
@@ -355,6 +380,48 @@ export function analyzeItem(item: AssessmentItem): ItemLogic {
     flows: [...flowMap.values()],
     diagnostics
   };
+}
+
+const BLOCKS = new Set(['p', 'div', 'li', 'td', 'th', 'blockquote', 'qti-item-body', 'qti-content-body']);
+const NOISE = new Set(['qti-feedback-block', 'qti-feedback-inline', 'qti-modal-feedback', 'qti-template-block', 'qti-template-inline', 'qti-printed-variable']);
+
+/** Text the candidate reads right before an interaction: the question it answers. */
+function contextOf(interaction: Element): string | undefined {
+  const textBefore = (node: Node, stop: Node): string => {
+    let out = '';
+    for (const c of Array.from(node.childNodes)) {
+      if (c === stop || (c.nodeType === 1 && (c as Element).contains(stop))) {
+        if (c !== stop) out += textBefore(c, stop);
+        break;
+      }
+      if (c.nodeType === 1 && (NOISE.has((c as Element).localName) || (c as Element).localName.endsWith('-interaction'))) continue;
+      out += c.textContent ?? '';
+    }
+    return out;
+  };
+  const clean = (t: string) => {
+    const s = t.replace(/\s+/g, ' ').trim();
+    const sentences = s.split(/(?<=[.?!:])\s+/).filter(Boolean);
+    const q = [...sentences].reverse().find(x => x.endsWith('?')) ?? sentences[sentences.length - 1];
+    return q && q.length > 3 ? (q.length > 100 ? q.slice(0, 99) + '…' : q) : undefined;
+  };
+  let block = interaction.parentElement;
+  while (block && !BLOCKS.has(block.localName)) block = block.parentElement;
+  if (!block) return undefined;
+  if (block.localName !== 'qti-item-body' && block.localName !== 'qti-content-body') {
+    const own = clean(textBefore(block, interaction));
+    if (own) return own;
+  }
+  // Interaction directly in the body: use the closest previous paragraph that is not feedback.
+  let sib = (block.localName === 'qti-item-body' || block.localName === 'qti-content-body' ? interaction : block).previousElementSibling;
+  while (sib) {
+    if (!NOISE.has(sib.localName) && !sib.localName.endsWith('-interaction')) {
+      const t = clean(sib.textContent ?? '');
+      if (t) return t;
+    }
+    sib = sib.previousElementSibling;
+  }
+  return undefined;
 }
 
 function feedbackText(el: Element): string {
@@ -448,15 +515,20 @@ function buildMachines(
       // Source state(s) from the closest positive condition that tests this variable.
       let from: string[] = ['*'];
       const guards: string[] = [];
+      const guardElements: Element[] = [];
       for (const p of a.path) {
         if (!p.negated) {
           const src = from[0] === '*' ? sourceStates(p.element, v.identifier) : undefined;
           if (src) {
             from = src.states;
-            src.rest.forEach(r => guards.push(parseExpression(r).text));
+            src.rest.forEach(r => {
+              guards.push(parseExpression(r).text);
+              guardElements.push(r);
+            });
             continue;
           }
           guards.push(p.expression.text);
+          guardElements.push(p.element);
         }
       }
       // An else-branch at the innermost level has only negated conditions: say "otherwise"
@@ -476,7 +548,9 @@ function buildMachines(
           to: t,
           assignment: a,
           guard: guardText,
-          viaVariable
+          viaVariable,
+          guardElements,
+          otherwise
         });
       }
     }

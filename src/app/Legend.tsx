@@ -26,6 +26,7 @@ const ITEMS: Record<ViewMode, { cls: string; label: string }[]> = {
     { cls: 'line kind-reveals', label: 'Feedback reveals interaction' },
     { cls: 'box state-active', label: 'Current state (simulation)' }
   ],
+  'item-storyboard': [],
   'item-dataflow': [
     { cls: 'line kind-flow', label: 'Value flows into' },
     { cls: 'line kind-flow-condition', label: 'Read in a condition' },

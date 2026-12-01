@@ -29,7 +29,7 @@ Everything runs in your browser. The package is never uploaded.
   - The *Detail* menu can pin a level.
 - **Inspector:** for any node or connection it shows identifiers, files, attributes, interactions, variables, response and outcome processing, readable branch or pre-condition expressions, the read-only source XML, a full interactive preview, and links to connected nodes.
 - **Issues panel:** every unsupported, invalid or unreachable construct is listed with a stable code. Clicking an entry locates it on the canvas.
-- **Item logic view:** open any item, or drop a single item `.xml`, to see what happens *inside* it. Details under [Item logic view](#item-logic-view).
+- **Item logic view:** open any item, or drop a single item `.xml`, to see what happens *inside* it, including a **Storyboard** prototype for authors. Details under [Item logic view](#item-logic-view).
 - **Unreachable-item detection:** based on constant-folded conditions, for example an always-true branch or a constant-false pre-condition.
 
 ## Item logic view
@@ -48,6 +48,22 @@ Use *Explore item logic →* in the inspector, or open a package that contains a
   - The canvas highlights the current state of every machine and the feedback that is visible, and animates the transition just taken.
   - An attempt log lists every outcome change.
 - **Inspector.** For each state you see its entering and leaving transitions. For each transition you see the full evaluation path, including the negated earlier branches. Feedback shows its visibility condition and content, and every variable shows which rules read and write it. The item summary lists all template and response processing rules in evaluation order.
+
+### Storyboard (prototype)
+
+The third item tab is a design prototype. It sketches how adaptivity could be shown to item authors who don't read QTI.
+
+- **Frames.** Each frame is one moment for the candidate, one per state of the item's main state variable (e.g. `STAGE`), rendered with qti-components as the candidate sees it then.
+  - Content that is new in that moment is outlined and tagged **✚ new**, and the frame scrolls to it.
+  - Feedback that changes per answer (multiple-cardinality variables) is tagged **↻ per answer**.
+  - Modal feedback appears as a **pops up** card.
+  - Self-transitions and reactions that don't change the main state are listed under the frame.
+- **Plain-language arrows.** Conditions are written in the candidate's terms, using the item's own prompts, choice texts and button titles, e.g. *When the answer to “Who took the cookie?” is correct (“Tom”)*. The original QTI expression is kept in the tooltip and the inspector.
+- **Sample values.** Printed variables are filled with the simulator's current template values, so frames and simulator show the same numbers.
+- **Sketching.** Move frames, add blocks from the palette (moment, feedback, hint button, follow-up question, end screen, sticky note), draw arrows between frames, and rewrite any arrow label (double-click). Sketches are kept per item in the browser (`localStorage`) and never change the item; *Reset sketch* removes them.
+- **Next steps (not built).** Turn an item into a template by marking content as named blanks, and fill templates in on the board. Sketch elements already carry an `origin` and a reserved `slot` field for this.
+
+The derivation lives in `src/model/item/storyboard.ts` (framework-independent, unit-tested). The board is `src/canvas/storyboard/`. Render copies per frame remove hidden feedback, unwrap visible feedback, and replace printed variables; the package file is never modified.
 
 This analysis lives in `src/model/item/` (`logic.ts`, `graph.ts`). Like the rest of the model layer it is framework-independent and has its own unit tests.
 

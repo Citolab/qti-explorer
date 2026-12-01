@@ -7,6 +7,8 @@ import { buildGraph } from '../model/graph/build';
 import type { ItemViewMode, TestViewMode } from '../model/graph/types';
 import { analyzeItem, type ItemLogic } from '../model/item/logic';
 import { buildItemGraph } from '../model/item/graph';
+import { buildStoryboard, type Storyboard } from '../model/item/storyboard';
+import { StoryboardBoard } from '../canvas/storyboard/StoryboardBoard';
 import { layoutGraph, type LayoutDirection, type PositionedGraph } from '../model/layout/elk';
 import type { AssessmentPackage, Diagnostic } from '../model/types';
 import { AssetResolver } from '../qti/assets';
@@ -30,7 +32,8 @@ const MODES: { id: TestViewMode; label: string; icon: React.ReactNode }[] = [
 
 const ITEM_MODES: { id: ItemViewMode; label: string; icon: React.ReactNode }[] = [
   { id: 'item-states', label: 'States & feedback', icon: <IconBranch /> },
-  { id: 'item-dataflow', label: 'Variables & data flow', icon: <IconSigma /> }
+  { id: 'item-dataflow', label: 'Variables & data flow', icon: <IconSigma /> },
+  { id: 'item-storyboard', label: 'Storyboard', icon: <IconLayout /> }
 ];
 
 async function readUpload(file: File): Promise<AssessmentPackage> {
@@ -156,6 +159,8 @@ export function App() {
     }
   }, [item]);
 
+  const storyboard: Storyboard | undefined = useMemo(() => (logic ? buildStoryboard(logic) : undefined), [logic]);
+
   const openItem = useCallback((path: string) => {
     setItemPath(path);
     setSelected(undefined);
@@ -185,6 +190,12 @@ export function App() {
   useEffect(() => {
     if (!index) return;
     const run = ++layoutRun.current;
+    if (logic && itemMode === 'item-storyboard') {
+      // The storyboard board lays out its own frames.
+      setGraph({ mode: itemMode, nodes: [], edges: [], width: 0, height: 0 });
+      setLayoutBusy(false);
+      return;
+    }
     setLayoutBusy(true);
     const g = logic ? buildItemGraph(logic, itemMode) : buildGraph(index, mode, { collapsed });
     layoutGraph(g, direction)
@@ -258,6 +269,16 @@ export function App() {
     }
     return out;
   }, [logic, graph, sim]);
+
+  const activeArrows = useMemo(() => {
+    const out = new Set<string>();
+    if (!logic || !storyboard?.primary || !sim.values || !sim.previous) return out;
+    const before = fmt(sim.previous[storyboard.primary]);
+    const after = fmt(sim.values[storyboard.primary]);
+    if (before === after) return out;
+    storyboard.arrows.forEach(a => a.from.endsWith(`=${before}`) && a.to.endsWith(`=${after}`) && out.add(a.id));
+    return out;
+  }, [logic, storyboard, sim]);
 
   const diagnostics = useMemo(() => (pkg ? (logic ? [...pkg.diagnostics.filter(d => d.file === logic.item.file), ...logic.diagnostics] : pkg.diagnostics) : []), [pkg, logic]);
 
@@ -413,7 +434,22 @@ export function App() {
           <div className="qe-workspace">
             <div className="qe-canvas" data-testid="canvas" data-mode={item ? itemMode : mode} data-detail={detail}>
               <ExplorerContext.Provider value={ctx}>
-                {graph && (
+                {graph && item && logic && storyboard && itemMode === 'item-storyboard' ? (
+                  <StoryboardBoard
+                    storyboard={storyboard}
+                    logic={logic}
+                    pkg={pkg}
+                    assets={assets!}
+                    sim={sim.values}
+                    activeArrows={activeArrows}
+                    sketchKey={`qe-sketch:${pkg.name}:${item.file}`}
+                    selected={selected}
+                    onSelect={s => {
+                      setSelected(s);
+                      if (s) setItemTab('inspect');
+                    }}
+                  />
+                ) : graph && (
                   <Canvas
                     graph={graph}
                     vertical={direction === 'DOWN'}
@@ -428,7 +464,7 @@ export function App() {
                   />
                 )}
               </ExplorerContext.Provider>
-              <div className="qe-floating-toolbar" role="toolbar" aria-label="Canvas tools">
+              <div className="qe-floating-toolbar" role="toolbar" aria-label="Canvas tools" hidden={!!item && itemMode === 'item-storyboard'}>
                 <button className="qe-tool" onClick={() => void rf.fitView({ padding: 0.08, duration: 300 })} title="Fit to view" aria-label="Fit to view" data-testid="fit-view">
                   <IconFit />
                 </button>
@@ -469,11 +505,12 @@ export function App() {
                   </select>
                 </label>
               </div>
-              <Legend mode={item ? itemMode : mode} />
+              {!(item && itemMode === 'item-storyboard') && <Legend mode={item ? itemMode : mode} />}
               {layoutBusy && <div className="qe-busy">Laying out…</div>}
             </div>
             {showInspector && graph && item && logic ? (
               <ItemPanel
+                storyboard={itemMode === 'item-storyboard' ? storyboard : undefined}
                 item={item}
                 pkg={pkg}
                 logic={logic}
